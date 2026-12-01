@@ -55,5 +55,22 @@ function draw(ctx,opts){
  }else paint(ctx,m);
  ctx.restore();return {x:tx+scale*mouth[0],y:ty+scale*mouth[1]};
 }
-window.DinoBossRig={draw,load};
+function drawTwin(ctx,o){
+ const k=.56, v=pose(0,o.clock),m=matrices(v),ground=Math.max(...[point(m,'Near leg',425,378),point(m,'Far leg',173,346)].map(p=>p[1]));
+ const tx=o.x-k*790,ty=o.floor-k*ground;
+ const heads=new Set(['Neck','Head','Jaw','Eyes']);
+ function shape(i,mm){const sh=data.shapes[i],[a,b,c,d,x,y]=mm[sh.node],[px,py]=data.nodes[sh.node].pivot;ctx.save();ctx.transform(a,b,c,d,x-a*px-c*py,y-b*px-d*py);ctx.fillStyle=sh.color;ctx.fill(paths[i]);ctx.restore()}
+ ctx.save();ctx.translate(tx,ty);ctx.scale(k,k);
+ for(let i=0;i<data.shapes.length;i++)if(!heads.has(data.shapes[i].node))shape(i,m);
+ for(let h=0;h<2;h++){
+  const w=pose(0,o.clock+h*.17),active=o.active===h, u=active?o.u:0;
+  w.Neck[0]+=h?40:0;w.Neck[1]+=h?55:-85;w.Neck[2]+=h?.16:-.12;
+  w.Jaw[2]=active?.45*(1-u)-.12:o.warn?.24:-.1;
+  let mm=matrices(w),p=point(mm,'Head',690,215);
+  if(active){w.Neck[0]+=(o.targetX-tx-k*p[0])/k*u;w.Neck[1]+=(o.targets[h]-ty-k*p[1])/k*u;mm=matrices(w)}
+  for(let i=0;i<data.shapes.length;i++)if(heads.has(data.shapes[i].node))shape(i,mm);
+ }
+ ctx.restore();
+}
+window.DinoBossRig={draw,load,drawTwin};
 })();

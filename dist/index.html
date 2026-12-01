@@ -135,33 +135,54 @@ else if(b.state==='warn'&&b.timer<=0){b.state='strike';b.timer=.28;b.u=0;b.check
 else if(b.state==='strike'){let old=b.u;b.u=1-Math.pow(C(b.timer/.28,0,1),2);b.jaw=1-b.u;for(let i=0;i<=12&&!b.checked;i++){let u=L(old,b.u,i/12);if(hit(L(b.x,b.tx,u),L(b.y,b.ty,u),24)){if(S.auto){S.auto--;b.checked=true;if(!S.auto)S.land=true}else{die('Bị táp mất rồi!','boss');return}}}if(b.timer<=0){b.state='recover';b.timer=.65;S.bonus+=10;say('Táp hụt rồi! +10')}}
 else if(b.state==='recover'){b.u=C(b.timer/.65,0,1);if(b.timer<=0){b.u=0;b.index++;if(b.index>=b.count){b.state='leave';b.timer=1.8;S.bonus+=50;say('Thoát rồi! +50')}else{b.state='chase';b.timer=1.8}}}
 else if(b.state==='leave'&&b.timer<=0){S.boss=null;S.bossAt=S.d+6500;S.cursor=S.d+1000}}
-function bossDraw(){let b=S.boss;if(!b)return;let u=b.u,k=S.mode==='fly'?1.18:1.35,x=L(b.x,b.tx,u),y=L(b.y,b.ty,u),a=L(-.04,b.high?.03:.24,u),bob=Math.sin(phase*1.5)*3*(1-u),c='#85898e',d='#686d72',open=blinkOpen(b,9,b.state==='warn'||b.state==='strike');
+function bossDraw(){
+const b=S.boss;if(!b)return;
+const u=b.u,fly=S.mode==='fly',k=fly?1.18:1.35,x=L(b.x,b.tx,u),y=L(b.y,b.ty,u),a=L(-.04,b.high?.03:.24,u);
+const run=phase*1.5,bob=fly?Math.sin(t*7)*2:Math.sin(run*2)*2.5*(1-u),open=blinkOpen(b,9,b.state==='warn'||b.state==='strike');
+const c='#514757',d='#3e3645',belly='#918593',spine='#817585',spot='#403746',teeth='#fff4e7',mouth='#852b47',inner='#b83b60';
 if(b.state==='warn'){g.save();g.setLineDash([7,5]);g.globalAlpha=.7+.25*Math.sin(t*(12+18*(1-b.timer/1.2)));line(x,y,b.tx,b.ty,'#777',1.7);g.beginPath();g.arc(b.tx,b.ty,24,0,Math.PI*2);g.fillStyle='#9992';g.fill();g.strokeStyle='#777';g.lineWidth=1.7;g.stroke();g.restore()}
-let bx=L(b.x,x,.22),by=L(b.y,y,.08);
+const bx=L(b.x,x,.22),by=fly?L(b.y,y,.08):G-118;
 at(bx,by+bob,k,()=>{
-let hx=(x-bx)/k,hy=(y-by-bob)/k,foot=S.mode==='fly'?75:(G-by-bob)/k,step=Math.sin(phase*1.5)*7*(1-u);
-// One cropped T-rex silhouette: heavy hips, curved back, short arms and grounded hind legs.
-p('M-251 -27Q-215 -17 -194 -36Q-178 -68 -132 -72Q-96 -70 -70 -48L-47 -22Q-54 15 -91 27Q-133 42 -169 15Q-204 -10 -251 -27Z',c);
-p('M-249 -27Q-201 -25 -167 -9Q-121 34 -85 18Q-111 50 -166 27Q-205 -10 -249 -27Z',d);
-for(let q of [-144,-122,-101])e(q,-37,3,2,'#666b70');
-for(let [lx,shift,col] of [[-151,-step,d],[-116,step,c]]){
-e(lx-8,16,24,31,col);
-p(`M${lx-9} 25Q${lx+16} 45 ${lx+11} 59Q${lx-1} 74 ${lx+shift+1} ${foot-12}`,null,col,27);
-p(`M${lx+shift+1} ${foot-15}Q${lx+shift-10} ${foot-2} ${lx+shift+4} ${foot+2}L${lx+shift+23} ${foot+2}L${lx+shift+28} ${foot+8}H${lx+shift-16}Q${lx+shift-25} ${foot+2} ${lx+shift-13} ${foot-10}Z`,col);
-}
-// Neck and tiny forearms remain joined to the head as it dives.
-p(`M-92 -54Q-67 -66 ${hx-72} ${hy-58}L${hx-74} ${hy+8}Q-68 28 -93 13Z`,c);
-p('M-69 2Q-55 15 -44 13L-35 20L-38 25L-51 22L-58 25L-66 20Z',d);
-g.save();g.translate(hx,hy);g.translate(-76,-24);g.rotate(a);g.translate(76,24);
-g.save();g.translate(-72,-9);g.rotate(b.jaw*.58);g.translate(72,9);
-p('M-83 -9Q-42 -2 9 -17Q25 -16 22 4Q15 22 -21 25Q-62 25 -81 10Z','#44494d');
-p('M-76 4Q-40 15 11 3Q21 1 20 10Q9 26 -24 26Q-64 25 -79 13Z',d);
-p('M-66 5L-57 -2L-50 8L-42 0L-34 9L-25 0L-18 9L-9 0L-2 8L8 -1L14 6Z','#fff');g.restore();
-p('M-105 -27Q-105 -56 -83 -69Q-60 -83 -31 -71Q-5 -64 2 -50Q24 -50 29 -36Q32 -19 16 -15Q-3 -12 -23 -15Q-65 -7 -92 -15Q-105 -17 -105 -27Z',c);
-p('M-106 -27Q-99 -57 -83 -65Q-77 -38 -92 -15Q-106 -16 -106 -27Z',d);
-p('M-18 -16L-10 -8L-2 -16L6 -8L13 -17L21 -13L16 -5Q-1 0 -17 -6Z','#fff');
-blinkEye(-43,-48,12,15,open,()=>{e(-40,-46,7,11,'#303236');e(-43,-52,2,3,'#fff')},'#303236');p('M-60 -66Q-43 -76 -27 -64',null,'#565b60',7);e(15,-33,3,2,'#4b5054');e(22,-31,2,2,'#4b5054');
-g.restore();
+ const hx=(x-bx)/k,hy=(y-by-bob)/k,foot=(G-by-bob)/k;
+ // Spine, tail and hips: approved dark purple, flat rounded shapes.
+ function hindLeg(lx,ang,col){
+   const dx=fly?5:Math.sin(ang)*16, lift=fly?18:Math.max(0,Math.cos(ang))*12;
+   const fy=fly?57:foot-lift;
+   e(lx-7,8,24,27,col);
+   p(`M${lx-17} 12Q${lx+17} 6 ${lx+18} 29Q${lx+12} 37 ${lx+dx-3} ${fy-17}L${lx+dx+14} ${fy-12}Q${lx+dx+26} ${fy-5} ${lx+dx+24} ${fy}H${lx+dx-11}Q${lx+dx-22} ${fy-4} ${lx+dx-15} ${fy-15}L${lx-24} 30Z`,col);
+   p(`M${lx+dx+8} ${fy-8}Q${lx+dx+12} ${fy-16} ${lx+dx+17} ${fy-8}Q${lx+dx+22} ${fy-16} ${lx+dx+25} ${fy-5}L${lx+dx+24} ${fy}H${lx+dx+8}Z`,teeth);
+ }
+ hindLeg(-162,run+Math.PI,d);
+ p('M-252 -31Q-222 -22 -198 -35Q-190 -62 -179 -67Q-169 -68 -157 -43Q-155 -78 -143 -83Q-131 -83 -117 -53Q-109 -86 -96 -82Q-85 -76 -77 -48L-66 -42L-200 -18Z',spine);
+ p('M-265 -35Q-223 -25 -198 -39Q-152 -77 -108 -57Q-77 -49 -56 -19Q-45 13 -78 35Q-123 54 -164 29Q-191 10 -265 -35Z',c);
+ p('M-252 -28Q-204 -8 -167 -3Q-145 24 -101 21Q-83 20 -67 7Q-73 32 -105 39Q-140 48 -169 28Q-206 5 -252 -28Z',belly);
+ for(const [sx,sy,rx,ry,rot] of [[-190,-28,10,6,-.6],[-167,-38,13,8,-.5],[-139,-46,14,9,-.5],[-123,-22,10,6,-.45]]){g.save();g.translate(sx,sy);g.rotate(rot);e(0,0,rx,ry,spot);g.restore()}
+ if(fly){g.save();g.translate(-105,-22);g.rotate(Math.sin(t*18)*.33);p('M0 0Q-41 -66 -95 -52Q-67 -20 -85 17Q-49 -2 -30 25Z',d);p('M-7 -2Q-42 -45 -78 -47L-44 -7L-30 17Z',spine);g.restore()}
+ hindLeg(-119,run,c);
+ // Flexible neck: torso stays level while the head lunges toward the existing bite target.
+ p(`M-112 -49Q-80 -65 ${hx-88} ${hy-55}L${hx-65} ${hy+12}Q-65 34 -105 30Q-128 12 -112 -49Z`,c);
+ p(`M-107 17Q-82 15 ${hx-77} ${hy-9}L${hx-65} ${hy+12}Q-68 34 -105 30Z`,belly);
+ const arm=Math.sin(run+.7)*4;
+ p(`M-90 -2Q-80 -8 -70 6L-61 ${12+arm}Q-49 ${9+arm} -45 ${17+arm}L-49 ${25+arm}Q-63 ${28+arm} -76 17Z`,d);
+ p(`M-61 ${19+arm}Q-56 ${16+arm} -52 ${22+arm}Q-48 ${17+arm} -45 ${21+arm}L-48 ${27+arm}L-59 ${26+arm}Z`,teeth);
+ g.save();g.translate(hx,hy);g.translate(-76,-24);g.rotate(a);g.translate(76,24);
+ // Mouth cavity and hinged lower jaw. Bite anchor remains x,y.
+ const jaw=.12+.53*b.jaw;
+ g.save();g.translate(-78,-13);g.rotate(jaw);g.translate(78,13);
+ p('M-80 -14Q-43 -8 21 -14Q31 -11 24 5Q12 28 -20 29Q-57 30 -77 13Q-89 2 -80 -14Z',mouth);
+ p('M-69 6Q-36 -5 4 9Q-18 21 -52 17Z',inner);
+ p('M-83 0Q-67 17 -31 19Q0 19 22 4Q28 0 28 8Q24 24 -3 31Q-35 36 -65 22Q-83 13 -83 0Z',belly);
+ p('M-62 15Q-61 3 -56 2Q-51 1 -46 16L-40 17Q-40 4 -35 4Q-30 4 -25 18L-19 18Q-19 5 -14 4Q-8 4 -4 16L2 14Q3 3 7 2Q12 2 15 10Z',teeth);
+ g.restore();
+ // Big rounded skull and upper teeth; eyes are independently blinkable.
+ p('M-107 -30Q-111 -59 -95 -76Q-72 -98 -47 -83L-28 -71Q-14 -81 -1 -67L5 -57Q29 -53 34 -37Q38 -23 28 -13Q21 -7 5 -12L-34 -19Q-47 -25 -58 -17L-78 -9Q-100 -9 -107 -30Z',c);
+ p('M-105 -29Q-102 -46 -88 -48Q-70 -51 -59 -27Q-66 -17 -77 -9Q-98 -9 -105 -29Z',belly);
+ p('M-56 -20L-45 -16Q-45 -2 -50 -1Q-54 -1 -56 -20ZM-39 -18L-28 -15Q-28 0 -33 2Q-38 2 -39 -18ZM-21 -15L-10 -12Q-10 3 -15 5Q-20 5 -21 -15ZM-3 -12L8 -10Q8 4 3 6Q-2 6 -3 -12ZM14 -10L25 -11Q25 2 20 4Q15 4 14 -10Z',teeth);
+ blinkEye(-54,-56,14,17,open,()=>{e(-49,-53,8,12,'#29252e');e(-53,-61,3,3,'white')},d);
+ blinkEye(-17,-49,11,14,open,()=>{e(-13,-47,6,10,'#29252e');e(-16,-54,2.5,2.5,'white')},d);
+ p('M-69 -72L-44 -57M-28 -57L-9 -68',null,d,8);
+ e(14,-33,4,6,d);e(26,-32,3,5,d);
+ g.restore();
 })}
 function buildCave(){for(let pos=S.caveIn+850,i=0;pos<S.caveOut-650;pos+=490,i++){let center=R(120,190);S.gates.push({pos,center,passed:false});if(i%3===0)item(pos-155,Math.floor(R(0,3)),true,G-center)}}
 function edge(world,side){let z=world-S.caveIn,i=Math.floor(z/32),f=M(z,32)/32,h=10+28*M(Math.sin(i*127.1+side*31)*43758,1),peak=.2+.6*M(Math.sin(i*19.2+side*13)*12345,1);return 8+h*(f<peak?f/peak:(1-f)/(1-peak))}

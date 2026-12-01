@@ -35,9 +35,11 @@
 </style>
 <script src="game-audio.js"></script>
 <script src="boss-rig.js"></script>
+<script src="outdoor-flight.js"></script>
 <script>
 (()=>{
 const root=document.querySelector('#d31'),$=s=>root.querySelector(s),g=$('canvas').getContext('2d'),G=310,W=925;
+const outdoor=window.DinoOutdoor,flightBiomes=outdoor?['cave','swamp','volcano']:['cave'];
 const sound=window.DinoAudio||{start(){},unlock(){},reset(){},die(){},cue(){},isMuted:()=>true,setMuted(){}};
 function syncSoundButton(){const muted=sound.isMuted(),button=$('#sound-toggle');button.dataset.muted=String(muted);button.setAttribute('aria-pressed',String(!muted));button.title=muted?'Bật âm thanh':'Tắt âm thanh'}
 const C=(x,a,b)=>Math.max(a,Math.min(b,x)),L=(a,b,u)=>a+(b-a)*u,R=(a,b)=>a+Math.random()*(b-a),M=(a,b)=>(a%b+b)%b;
@@ -48,7 +50,9 @@ const deathLines={
  obstacle:['Vấp một cái, nằm luôn.','Ải chưa qua, ní đã nằm.','Né hụt xíu thôi mà!','Đường còn dài, ní đã nghỉ.','Va nhẹ, hẹo thiệt.'],
  meteor:['Trời gửi đá, ní nhận đủ.','Quà từ vũ trụ hơi đau.','Mưa gì mà toàn đá vậy?','Vũ trụ gọi, ní nằm luôn.'],
  boss:['Anh lớn xin một miếng.','Định chạy, thành đồ ăn.','Chạy nhanh, vẫn thành mồi.','Boss đói, ní tới đúng lúc.'],
- fly:['Thạch nhũ không mềm đâu ní.','Bay sát đá quá rồi, ní!','Trong hang, đá thắng.','Vỗ hụt một nhịp, hẹo.','Chưa ra hang, đã nằm.']
+ fly:['Thạch nhũ không mềm đâu ní.','Bay sát đá quá rồi, ní!','Trong hang, đá thắng.','Vỗ hụt một nhịp, hẹo.','Chưa ra hang, đã nằm.'],
+ swamp:['Bùn ôm ní hơi chặt rồi.','Đầm lầy giữ chân ní rồi!','Đáp nhầm chỗ rồi ní!'],
+ volcano:['Đá nóng, ní vẫn đáp.','Nóng quá, hẹo luôn ní!','Bay chưa tới, đá tới rồi.']
 };
 // Copy has its own randomness; a quip never changes the obstacle sequence.
 let captionSeed=(Date.now()>>>0)||1,previousDeathLine='';
@@ -57,7 +61,27 @@ const cities='Hà Nội|Bắc Ninh|Hưng Yên|Hải Phòng|Quảng Ninh|Lạng S
 const caveStyles=['ceiling','floor','staggered'];
 const forms=[['T-Rex','#ff9c27','#d87a20',0],['Rồng gai','#ed7768','#c74f43',150],['Triceratops','#85bc6d','#5b924a',400],['Pterosaur','#69a9e1','#437bb8',750],['Rồng tiến hóa','#a484d9','#7650b5',1200],['Thiên Long','#e9bc55','#ac7829',2400]],colors=['#efb92e','#54b5f6','#a37bdf'];
 let S,t=0,last=0,bg=0,phase=0,hi=0;try{hi=+localStorage.getItem('dino17-hi')||0}catch(e){}
-function reset(){sound.reset();root.classList.remove('playing');let caveIn=Math.round(R(7500,7900)),caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length));S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,f:0,wing:0,used:false,glide:0,auto:0,land:false,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};$('#status').textContent='';buildCave()}
+function reset(){
+ sound.reset();root.classList.remove('playing');
+ const caveIn=Math.round(R(7500,7900)),caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length)),flightVariant=Math.floor(R(0,flightBiomes.length));
+ S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,f:0,wing:0,used:false,glide:0,auto:0,land:false,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],flightVariant,flightBiome:flightBiomes[flightVariant],indoorCount:0,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};
+ $('#status').textContent='';buildCave();
+}
+function isOutdoorFlight(){return S.flightBiome!=='cave'}
+function flightTitle(){return S.flightBiome==='swamp'?'ĐẦM LẦY':S.flightBiome==='volcano'?'ĐÁ NÚI LỬA':'HANG SƠN ĐOÒNG'}
+function flightView(){return {kind:S.flightBiome,start:S.caveIn,end:S.caveOut,d:S.d,time:t,width:W,ground:G}}
+function outdoorFloorAt(world){return outdoor.surfaceY(world,S.flightBiome,S.caveIn,G)}
+function finishFlightSection(){
+ const completed=S.flightBiome;
+ S.mode='run';if(completed==='cave')S.indoorCount++;
+ S.caveCount++;S.bonus+=50;
+ S.caveIn=S.d+Math.round(R(12500,13800));S.caveOut=S.caveIn+Math.round(R(7100,7600));
+ S.flightBiome=flightBiomes[(S.flightVariant+S.caveCount)%flightBiomes.length];
+ S.caveStyle=caveStyles[(S.caveVariant+S.indoorCount)%caveStyles.length];
+ S.caves.push({start:S.caveIn,end:S.caveOut});S.gates=[];S.items=S.items.filter(a=>a.pos>S.d);
+ S.cursor=S.d+950;S.bossAt=S.d+Math.round(R(3300,3900));buildCave();
+ say(completed==='swamp'?'Qua đầm lầy rồi ní! +50':completed==='volcano'?'Hết nóng rồi ní! +50':'Qua hang rồi ní! +50');
+}
 function say(s,n=2,kind='event'){if(S.state==='run'){S.caption=s;S.captionKind=kind;S.toast=n}}
 function updateCaption(sec){
  if(S.state!=='run')return;
@@ -99,7 +123,7 @@ if(S.mode==='fly'){S.vy=5.6;sound.cue('flap');return}
 if(S.y<1){S.vy=13.5+S.f*.8;S.used=false;S.land=false;sound.cue('jump')}
 else if(!S.used){S.used=true;S.glide=.75+S.f*.1;sound.cue('fly')}
 }
-function hero(dead=false){let f=forms[S.f],c=f[1],d=f[2],fly=S.mode==='fly'||S.mode==='entry',size=fly?.63:.83,grounded=!dead&&S.state==='run'&&S.mode==='run'&&S.y<.5&&S.vy<=0&&!S.auto&&!S.land&&S.glide<=0,bob=grounded?Math.sin(phase*2)*2:0,open=dead?1:blinkOpen(S,1);if(S.auto&&!dead){let a=g.createRadialGradient(S.x,G-S.y-35,5,S.x,G-S.y-35,65);a.addColorStop(0,colors[S.color]+'00');a.addColorStop(.6,colors[S.color]+'38');a.addColorStop(1,colors[S.color]+'00');g.fillStyle=a;g.fillRect(S.x-65,G-S.y-100,130,130)}
+function hero(dead=false){let f=forms[S.f],c=f[1],d=f[2],fly=['fly','entry','exit'].includes(S.mode),size=S.mode==='exit'?L(.83,.63,C(S.y/110,0,1)):fly?.63:.83,grounded=!dead&&S.state==='run'&&S.mode==='run'&&S.y<.5&&S.vy<=0&&!S.auto&&!S.land&&S.glide<=0,bob=grounded?Math.sin(phase*2)*2:0,open=dead?1:blinkOpen(S,1);if(S.auto&&!dead){let a=g.createRadialGradient(S.x,G-S.y-35,5,S.x,G-S.y-35,65);a.addColorStop(0,colors[S.color]+'00');a.addColorStop(.6,colors[S.color]+'38');a.addColorStop(1,colors[S.color]+'00');g.fillStyle=a;g.fillRect(S.x-65,G-S.y-100,130,130)}
 // Render-only stride bob; the leg endpoints compensate so planted feet stay grounded.
 at(S.x,G-S.y-3+bob,size,()=>{
 if(dead)g.rotate(.1);
@@ -152,7 +176,7 @@ at(x,G-(a.air?105:0),1,()=>p(shapes[a.k],'#85898e'));
 function hit(x,y,r){let dx=x-C(x,S.x-13,S.x+32),dy=y-C(y,G-S.y-(S.mode==='fly'?57:72),G-S.y-4);return dx*dx+dy*dy<r*r}
 function bossStart(){sound.cue('boss');let first=S.bossCount++===0;S.boss={state:'enter',timer:1.5,index:0,count:first?4:3,first,high:true,x:-100,y:G-145,u:0,jaw:0,tx:270,ty:G-145};say('Boss dí kìa, ní ơi!')}
 function bossLeave(b){b.state='leave';b.u=0;b.jaw=0}
-function bossUpdate(dt,sec){if(!S.boss){S.x=L(S.x,115,dt*.04);let clear=S.obs.every(a=>a.pos-S.d<-80||a.pos-S.d>W+80)&&S.rocks.every(a=>a.pos-S.d<-300||a.pos-S.d>W+80);if(clear&&S.d>=S.bossAt&&(S.mode==='run'||S.mode==='fly')&&(S.mode==='fly'?S.caveOut-S.d>3500:S.caveIn-S.d>3800))bossStart();return}let b=S.boss;b.timer-=sec;S.x=L(S.x,b.state==='leave'?115:270,dt*.035);if(b.state==='leave')b.x-=6.5*dt;else b.x=L(b.x,205,dt*.045);let y=S.mode==='fly'?(b.high?85:225):(b.high?G-145:G-95);if(b.state!=='strike'&&b.state!=='recover'&&b.state!=='leave')b.y=L(b.y,y,dt*.08);b.jaw=L(b.jaw,b.state==='warn'?1:0,dt*.17);
+function bossUpdate(dt,sec){if(!S.boss){S.x=L(S.x,115,dt*.04);let clear=S.obs.every(a=>a.pos-S.d<-80||a.pos-S.d>W+80)&&S.rocks.every(a=>a.pos-S.d<-300||a.pos-S.d>W+80);if(clear&&S.d>=S.bossAt&&(S.mode==='run'||(S.mode==='fly'&&!isOutdoorFlight()))&&(S.mode==='fly'?S.caveOut-S.d>3500:S.caveIn-S.d>3800))bossStart();return}let b=S.boss;b.timer-=sec;S.x=L(S.x,b.state==='leave'?115:270,dt*.035);if(b.state==='leave')b.x-=6.5*dt;else b.x=L(b.x,205,dt*.045);let y=S.mode==='fly'?(b.high?85:225):(b.high?G-145:G-95);if(b.state!=='strike'&&b.state!=='recover'&&b.state!=='leave')b.y=L(b.y,y,dt*.08);b.jaw=L(b.jaw,b.state==='warn'?1:0,dt*.17);
 if(b.state==='enter'&&b.timer<=0){b.state='chase';b.timer=.8}
 else if(b.state==='chase'&&b.timer<=0){b.high=b.first&&b.index<2?b.index===0:Math.random()<.4;b.state='prepare';b.timer=.6;if((!b.first||b.index>=2)&&S.mode==='run'&&S.caveIn-S.d>2200){let v=speed();if(b.index%2)meteor(S.d+S.x+v*195);else obs(S.d+S.x+v*145,0)}}
 else if(b.state==='prepare'&&b.timer<=0){b.state='warn';b.timer=1.2;b.tx=S.x+14;b.ty=S.mode==='fly'?(b.high?85:225):(b.high?G-145:G-38)}
@@ -161,7 +185,7 @@ else if(b.state==='strike'){let old=b.u;b.u=1-Math.pow(C(b.timer/.28,0,1),2);b.j
 else if(b.state==='recover'){b.u=C(b.timer/.65,0,1);if(b.timer<=0){b.u=0;b.index++;if(b.index>=b.count){bossLeave(b);S.bonus+=50;say('Cắt đuôi rồi ní! +50',2,'reward')}else{b.state='chase';b.timer=1.8}}}
 else if(b.state==='leave'&&b.x<-220){S.boss=null;S.bossAt=S.d+6500;S.cursor=S.d+1000}}
 // Torso height belongs to the ground, independently of the telegraphed head strike.
-function bossFloorY(screenX){let world=S.d+screenX;return world>=S.caveIn&&world<=S.caveOut?G-edge(world,1):G}
+function bossFloorY(screenX){let world=S.d+screenX;return world>=S.caveIn&&world<=S.caveOut?(isOutdoorFlight()?outdoorFloorAt(world):G-edge(world,1)):G}
 function bossFloorBand(center){let total=0;for(let i=0;i<=20;i++)total+=bossFloorY(center-84+i*8.4);return total/21}
 function bossFootY(left,right){let floor=G;for(let i=0;i<=16;i++)floor=Math.min(floor,bossFloorY(L(left,right,i/16)));return floor}
 function bossPose(b){
@@ -183,7 +207,13 @@ function bossDraw(){
  const aim=rig.draw(g,{state,seconds,x,floor,attack:b.state==='strike'||b.state==='recover',targetY:y});
  if(b.state==='warn'){g.save();g.setLineDash([7,5]);g.globalAlpha=.7+.25*Math.sin(t*(12+18*(1-b.timer/1.2)));line(aim.x,aim.y,b.tx,b.ty,'#777',1.7);g.beginPath();g.arc(b.tx,b.ty,24,0,Math.PI*2);g.fillStyle='#9992';g.fill();g.strokeStyle='#777';g.lineWidth=1.7;g.stroke();g.restore()}
 }
-function buildCave(){for(let pos=S.caveIn+850,i=0;pos<S.caveOut-650;pos+=S.caveCount?R(450,520):R(500,550),i++){
+function buildCave(){
+ if(isOutdoorFlight()){
+  S.gates=outdoor.buildRoute({kind:S.flightBiome,start:S.caveIn,end:S.caveOut,level:S.caveCount,random:Math.random});
+  for(let i=0;i<S.gates.length;i++)if(i%3===0){let a=S.gates[i];item(a.pos-155,Math.floor(R(0,3)),true,G-a.center)}
+  return;
+ }
+ for(let pos=S.caveIn+850,i=0;pos<S.caveOut-650;pos+=S.caveCount?R(450,520):R(500,550),i++){
  let side=S.caveStyle==='staggered'?(i%2?'bottom':'top'):S.caveStyle==='ceiling'?'top':'bottom';
  let topTip=side==='top'?R(S.caveCount?125:115,S.caveCount?170:155):null;
  let bottomTip=side==='bottom'?R(S.caveCount?165:180,S.caveCount?210:225):null;
@@ -198,7 +228,7 @@ function edge(world,side){
  let h=10+28*M(Math.sin(i*127.1+side*31)*43758,1),peak=.2+.6*M(Math.sin(i*19.2+side*13)*12345,1);
  return 8+h*(f<peak?f/peak:(1-f)/(1-peak));
 }
-function caveTerrain(){let l=Math.max(0,S.caveIn-S.d),r=Math.min(W,S.caveOut-S.d);if(l>=r)return;for(let side=0;side<2;side++){g.beginPath();g.moveTo(l,side?G:0);for(let x=l;x<=r;x+=3)g.lineTo(x,side?G-edge(x+S.d,side):edge(x+S.d,side));g.lineTo(r,side?G:0);g.closePath();g.fillStyle='#777b80';g.fill();if((S.caveStyle==='ceiling'&&side===1)||(S.caveStyle==='floor'&&side===0))continue;for(let x=l+10;x<r-10;x+=37){let h=edge(x+S.d,side);p(side?`M${x-9} ${G}L${x} ${G-h}L${x+4} ${G}Z`:`M${x-9} 0L${x} ${h}L${x+4} 0Z`,'#696d72')}}}
+function caveTerrain(){if(isOutdoorFlight()){outdoor.drawTerrain(g,flightView());return}let l=Math.max(0,S.caveIn-S.d),r=Math.min(W,S.caveOut-S.d);if(l>=r)return;for(let side=0;side<2;side++){g.beginPath();g.moveTo(l,side?G:0);for(let x=l;x<=r;x+=3)g.lineTo(x,side?G-edge(x+S.d,side):edge(x+S.d,side));g.lineTo(r,side?G:0);g.closePath();g.fillStyle='#777b80';g.fill();if((S.caveStyle==='ceiling'&&side===1)||(S.caveStyle==='floor'&&side===0))continue;for(let x=l+10;x<r-10;x+=37){let h=edge(x+S.d,side);p(side?`M${x-9} ${G}L${x} ${G-h}L${x+4} ${G}Z`:`M${x-9} 0L${x} ${h}L${x+4} 0Z`,'#696d72')}}}
 function portal(world,exit=false){let x=world-S.d;if(x<-280||x>W+280)return;at(x,G,1,()=>{
 // The arch and the cave wall share one silhouette; the long shoulders meet
 // the continuous cave ceiling and floor on the inside of the opening.
@@ -225,7 +255,7 @@ p('M43 -280Q81 -252 81 -198H53Q53 -234 27 -254Z','#777c80');
 for(let h=-44;h>=-195;h-=44){line(-81,h,-53,h,'#4b5055',2);line(53,h,81,h,'#555a5f',2)}
 p('M-88 0H-50V-14H-88ZM50 0H88V-14H50Z','#575c61');
 })}
-function gate(a){let x=a.pos-S.d,w=a.width;if(x<-100||x>W+100)return;at(x,0,1,()=>{
+function gate(a){if(isOutdoorFlight()){outdoor.drawGate(g,a,flightView());return}let x=a.pos-S.d,w=a.width;if(x<-100||x>W+100)return;at(x,0,1,()=>{
  if(a.topTip!==null){let y=a.topTip;p(`M0 0H${w}V${y-35}L${w*.78} ${y-13}L${w*.52} ${y}L${w*.23} ${y-24}L0 ${y-42}Z`,'#73777b');p(`M0 0H${w*.25}L${w*.52} ${y}L${w*.23} ${y-24}L0 ${y-42}Z`,'#62676c');line(w*.52,y-12,w*.58,y-38,'#555a5f',1.3)}
  if(a.bottomTip!==null){let y=a.bottomTip;p(`M0 ${G}H${w}V${y+39}L${w*.77} ${y+20}L${w*.43} ${y}L${w*.18} ${y+22}L0 ${y+42}Z`,'#73777b');p(`M0 ${G}H${w*.2}L${w*.43} ${y}L${w*.18} ${y+22}L0 ${y+42}Z`,'#62676c');line(w*.43,y+15,w*.5,y+40,'#555a5f',1.3)}
 })}
@@ -233,8 +263,9 @@ function drawItem(a){let x=a.pos-S.d;if(x<-50||x>W+50)return;at(x,G-a.z+Math.sin
 function rockDraw(a,update){let x=a.pos-S.d,q=(x-S.x)/(speed()*60),y=a.depth;if(q>2||q<-.8)return;if(update&&q>0&&x<W&&!a.soundWarned){a.soundWarned=true;sound.cue('meteor')}if(q>0){g.save();g.setLineDash([5,6]);line(x,y,x+260,y-350,'#aaa');g.restore();e(x,y-2,18,3,'#9995')}if(q<=1.1&&q>0){let u=q/1.1,mx=x+u*260,my=y-14-u*350;at(mx,my,1,()=>{let grad=g.createLinearGradient(0,0,85,-100);grad.addColorStop(0,'#ef9446');grad.addColorStop(1,'#ef944600');p('M-10 -5L78 -102L8 12Z',grad);p('M-13 -4L-8 -13L5 -15L14 -6L11 10L-2 15L-14 7Z','#666b70')});if(update&&!S.auto&&hit(mx,my,12))die('Thiên thạch trúng rồi!','meteor')}if(update&&q<=0&&!a.hit){a.hit=true;burst(x,y-5,'#999',15);if(!S.auto&&hit(x,y-14,14))die('Thiên thạch trúng rồi!','meteor');else S.bonus+=5}}
 const art=['M-65 0V-40H65V0M-75 -40L-50 -68H50L75 -40ZM-30 -68V-90H30V-68M-40 -90L0 -110L40 -90Z','M-90 0V-70M90 0V-70M-90 -70Q0 30 90 -70M-110 -15H110','M-90 0L-60 -80L-35 -40L0 -105L60 0M30 0L65 -70L100 0','M-80 0V-50H-45V0M-35 0V-90H0V0M10 0V-125H35V0M45 0V-60H80V0','M-65 0V-38H65V0M-75 -38L0 -88L75 -38ZM-15 0V-30H15V0','M-30 0V-55M-30 -55Q-80 -90 -45 -95Q-20 -120 0 -90Q30 -80 -30 -55Z','M-90 0V-40Q0 -140 90 -40V0M-50 0V-35Q0 -95 50 -35V0'];
 function scenery(){
+if(isOutdoorFlight()&&outdoor.drawBackdrop)outdoor.drawBackdrop(g,flightView());
 let outside=x=>x<S.caveIn-S.d-80||x>S.caveOut-S.d+80;
-for(let i=0;i<4;i++){let x=M(260+i*677+S.sceneryShift-bg*.16,2300)-160;if(x<-120||x>W+120||!outside(x))continue;at(x,77+i%3*32,.8+(i%2)*.15,()=>p('M-49 13Q-55 7 -46 3Q-38 -1 -28 3Q-25 -14 -9 -14Q2 -14 7 -4Q18 -17 34 -8Q43 -3 43 4Q55 3 57 11Q60 17 49 17H-43Q-51 17 -49 13Z',null,'#d9dcde',1.3))}
+for(let i=0;i<4;i++){let x=M(260+i*677+S.sceneryShift-bg*.16,2300)-160;if(x<-120||x>W+120||(!isOutdoorFlight()&&!outside(x)))continue;at(x,77+i%3*32,.8+(i%2)*.15,()=>p('M-49 13Q-55 7 -46 3Q-38 -1 -28 3Q-25 -14 -9 -14Q2 -14 7 -4Q18 -17 34 -8Q43 -3 43 4Q55 3 57 11Q60 17 49 17H-43Q-51 17 -49 13Z',null,'#d9dcde',1.3))}
 for(let i=0;i<4;i++){let x=M(180+i*700+S.sceneryShift*.7-bg*.48,2800)-100;if(x<-70||x>W+70||!outside(x))continue;at(x,G,.7+(i%3)*.13,()=>{p('M-27 0Q-30 -9 -20 -13Q-16 -22 -7 -19Q-1 -31 8 -21Q18 -25 22 -12Q32 -7 27 0',null,'#c8ccce',1.6);p('M-15 0Q-16 -11 -8 -16M0 0Q-2 -16 5 -20M13 0Q13 -10 20 -12',null,'#d7dadb',1)})}
 // Each landmark owns a fixed place in the route. The camera moves it across
 // the frame; changing the city never changes a landmark already on screen.
@@ -251,16 +282,34 @@ if(S.state==='dying')deathUpdate(dt,sec);
 if(S.state==='start'||S.state==='run'){
 if(S.state==='start'){S.start=C(S.start+sec/.72,0,1);S.x=L(462,115,S.start*S.start*(3-2*S.start));bg+=dt*2;if(S.start===1)S.state='run'}else{advancePace(dt);let v=speed();S.d+=v*dt;bg+=v*dt;phase+=v*dt*.065;S.score=Math.floor(S.d/12)+S.bonus}
 let world=S.d+S.x;
-if(S.mode==='run'&&world>=S.caveIn-280){S.mode='entry';sound.cue('cave');S.auto=0;S.glide=0;S.vy=0;if(S.boss&&S.boss.state!=='leave'){bossLeave(S.boss);S.bonus+=30}say('Vào hang, chuẩn bị bay!')}
-if(S.mode==='entry'){S.y=L(S.y,125,dt*.08);S.vy=0;if(world>=S.caveIn+120){S.mode='fly';S.bossAt=S.d+2800;say(flapHint,3,'instruction')}}
-else if(S.mode==='fly'){let a=S.gates.find(a=>!a.passed);if(world>=S.caveOut-180){S.mode='exit';S.auto=0;S.vy=0}else if(S.auto&&a){S.y=L(S.y,G-a.center-27,dt*.14);S.vy=0}else{S.auto=0;S.vy-=.29*dt;S.y+=S.vy*dt}if(S.mode==='fly'&&(G-S.y-57<edge(world,0)||S.y<edge(world,1)))die('Chạm thạch nhũ rồi!','fly')}
-else if(S.mode==='exit'){if(world<S.caveOut+90)S.y=L(S.y,110,dt*.1);else S.y=Math.max(0,S.y-4*dt);if(!S.y&&world>S.caveOut){S.mode='run';S.caveCount++;S.bonus+=50;S.caveIn=S.d+Math.round(R(12500,13800));S.caveOut=S.caveIn+Math.round(R(7100,7600));S.caveStyle=caveStyles[(S.caveVariant+S.caveCount)%caveStyles.length];S.caves.push({start:S.caveIn,end:S.caveOut});S.gates=[];S.items=S.items.filter(a=>a.pos>S.d);S.cursor=S.d+950;S.bossAt=S.d+Math.round(R(3300,3900));buildCave();say('Qua hang rồi ní! +50')}}
+if(S.mode==='run'&&world>=S.caveIn-280){S.mode='entry';sound.cue(isOutdoorFlight()?'fly':'cave');S.auto=0;S.glide=0;S.vy=0;if(S.boss&&S.boss.state!=='leave'){bossLeave(S.boss);S.bonus+=30}say(S.flightBiome==='swamp'?'Đầm lầy kìa, chuẩn bị bay!':S.flightBiome==='volcano'?'Đá nóng kìa, chuẩn bị bay!':'Vào hang, chuẩn bị bay!')}
+if(S.mode==='entry'){S.y=L(S.y,125,dt*.08);S.vy=0;if(world>=S.caveIn+120){S.mode='fly';S.vy=isOutdoorFlight()?3.8:0;S.bossAt=S.d+2800;say(flapHint,3,'instruction')}}
+else if(S.mode==='fly'){
+ let a=S.gates.find(a=>!a.passed);
+ if(world>=S.caveOut-180){S.mode='exit';S.auto=0;S.vy=0}
+ else if(S.auto&&a){S.y=L(S.y,G-a.center-27,dt*.14);S.vy=0}
+ else{if(S.auto&&isOutdoorFlight())S.vy=3.8;S.auto=0;S.vy-=.29*dt;S.y+=S.vy*dt}
+ if(S.mode==='fly'){
+  if(isOutdoorFlight()){
+   let floor=G;for(let i=0;i<5;i++)floor=Math.min(floor,outdoorFloorAt(world-13+i*43/4));
+   if(G-S.y-4>floor+2)die('Chạm vùng nguy hiểm rồi!',S.flightBiome);
+  }else if(G-S.y-57<edge(world,0)||S.y<edge(world,1))die('Chạm thạch nhũ rồi!','fly');
+ }
+}
+else if(S.mode==='exit'){if(world<S.caveOut+90)S.y=L(S.y,110,dt*.1);else S.y=Math.max(0,S.y-4*dt);if(!S.y&&world>S.caveOut)finishFlightSection()}
 else if(S.auto){S.y=L(S.y,106,dt*.18);S.vy=0;S.used=true}else if(S.land){S.y=Math.max(0,S.y-5*dt);if(!S.y){S.land=false;S.used=false}}else if(S.glide>0){S.glide-=sec;S.y=L(S.y,106+S.f*4,dt*.16);S.vy=0}else{S.y+=S.vy*dt;S.vy-=.65*dt}
-S.y=C(S.y,0,S.mode==='fly'?G:180);if(!S.y){S.vy=0;S.used=false}S.wing=L(S.wing,['fly','entry','exit'].includes(S.mode)||S.auto||S.glide>0?1:0,dt*.18);
+let flightMode=['entry','fly','exit'].includes(S.mode),maxY=flightMode?(isOutdoorFlight()?G-69:G):180;
+if(isOutdoorFlight()&&flightMode&&S.y>maxY&&S.vy>0)S.vy=0;
+S.y=C(S.y,0,maxY);if(!S.y){S.vy=0;S.used=false}S.wing=L(S.wing,flightMode||S.auto||S.glide>0?1:0,dt*.18);
 if(S.state==='run'){if(S.mode==='run')while(S.cursor<S.d+1000)plan();if(S.mode==='run'||S.mode==='entry'||S.mode==='fly')bossUpdate(dt,sec);
 for(let a of S.items){let x=a.pos-S.d;if(!a.used&&Math.abs(x-S.x-10)<45&&(S.mode==='fly'||!a.high||S.used||S.auto)&&a.z+17>=S.y&&a.z-17<=S.y+(S.mode==='fly'?57:80)){a.used=true;S.auto+=a.k+1;S.color=a.k;S.land=false;S.combo++;sound.cue(a.k===0?'coin':'powerup',{combo:S.combo,kind:a.k});burst(x,G-a.z,colors[a.k]);say('Tự vượt '+S.auto+' chướng ngại',2,'reward')}}
 for(let a of S.obs){if(a.motion){a.pos-=dt*(a.motion==='rolling'?.65:.4);a.angle+=(a.motion==='rolling'?.05:-.035)*dt;a.bob+=dt*.08}let {x,y}=obstacleXY(a),moving=!!a.motion,[w,z]=moving?[42,42]:dims[a.k],h=a.air?105:0;if(!S.auto&&(moving?hit(x+21,a.motion==='flying'?y:y-21,a.motion==='flying'?16:19):x<S.x+30&&x+w>S.x-15&&S.y<z+h-4&&S.y+69>h+4))die('Vướng chướng ngại rồi!');if(!a.passed&&x+w<S.x-20){a.passed=true;if(S.auto&&!--S.auto)S.land=true}}
-if(S.mode==='fly')for(let a of S.gates){let x=a.pos-S.d,top=G-S.y-57,bottom=G-S.y-4;if(x<S.x+30&&x+a.width>S.x-13&&((a.topTip!==null&&top<a.topTip)||(a.bottomTip!==null&&bottom>a.bottomTip)))die('Vướng thạch nhũ rồi!','fly');if(!a.passed&&x+a.width<S.x-20){a.passed=true;S.bonus+=5;if(S.auto)S.auto--}}
+if(S.mode==='fly')for(let a of S.gates){let x=a.pos-S.d,top=G-S.y-57,bottom=G-S.y-4;
+ if(isOutdoorFlight()){
+  if(outdoor.hitsGate(a,{left:S.x-13,right:S.x+30,top,bottom},S.d))die('Vướng vật cản rồi!',S.flightBiome);
+ }else if(x<S.x+30&&x+a.width>S.x-13&&((a.topTip!==null&&top<a.topTip)||(a.bottomTip!==null&&bottom>a.bottomTip)))die('Vướng thạch nhũ rồi!','fly');
+ if(!a.passed&&x+a.width<S.x-20){a.passed=true;S.bonus+=5;if(S.auto&&!--S.auto&&isOutdoorFlight())S.vy=3.8}
+}
 let f=S.f;for(let i=1;i<5;i++)if(S.score>=forms[i][3])S.f=i;if(S.score>=2400&&S.combo>=10)S.f=5;if(f!==S.f){sound.cue('evolve');burst(S.x,G-S.y-40,forms[S.f][1],20)}if(S.score>hi){hi=S.score;try{localStorage.setItem('dino17-hi',hi)}catch(e){}}if((S.auto||S.glide>0)&&Math.random()<.25*dt)burst(S.x-30,G-S.y-20,S.auto?colors[S.color]:forms[S.f][1],1)
 }}
 let m=Math.floor(S.d/1700)%34;g.fillStyle='#fff';g.fillRect(0,0,W,340);scenery();line(0,G,W,G,'#999');
@@ -268,11 +317,11 @@ caveTerrain();for(let a of S.gates)gate(a);
 for(let a of S.obs)drawObstacle(a);
 for(let a of S.items)if(!a.used)drawItem(a);for(let a of S.rocks)rockDraw(a,S.state==='run');bossDraw();
 if(S.state==='dying'||S.state==='over'){if(S.death<.14)hero(true);else{if(S.death<.32){g.save();g.globalAlpha=1-C((S.death-.14)/.18,0,1);hero(true);g.restore()}for(let b of S.bones)bone(b)}}else if(S.state!=='ready')hero();
-portal(S.caveIn);portal(S.caveOut,true);
+if(!isOutdoorFlight()){portal(S.caveIn);portal(S.caveOut,true);}
 for(let a of S.fx){a.age+=sec;a.x+=a.vx*dt;a.y+=a.vy*dt;let r=Math.max(.01,Math.sin(Math.PI*C(a.age/a.life,0,1))*a.r);at(a.x,a.y,r,()=>p('M0 -1.4L.3 -.3L1 0L.3 .3L0 1.4L-.3 .3L-1 0L-.3 -.3Z',a.c))}
 S.fx=S.fx.filter(a=>a.age<a.life);S.obs=S.obs.filter(a=>a.pos-S.d>-100);S.items=S.items.filter(a=>!a.used&&a.pos-S.d>-100);S.rocks=S.rocks.filter(a=>a.pos-S.d>-500);
 updateCaption(sec);
-$('#city').textContent=S.mode==='run'?cities[m].toLocaleUpperCase('vi-VN'):'HANG SƠN ĐOÒNG';$('#score').textContent=String(S.score).padStart(5,'0');$('#hi').textContent='HI '+String(hi).padStart(5,'0');requestAnimationFrame(frame)}
+$('#city').textContent=S.mode==='run'?cities[m].toLocaleUpperCase('vi-VN'):flightTitle();$('#score').textContent=String(S.score).padStart(5,'0');$('#hi').textContent='HI '+String(hi).padStart(5,'0');requestAnimationFrame(frame)}
 const soundButton=$('#sound-toggle');
 for(const type of ['pointerdown','pointerup','keydown','keyup'])soundButton.addEventListener(type,e=>e.stopPropagation());
 soundButton.addEventListener('click',e=>{e.stopPropagation();sound.setMuted(!sound.isMuted());syncSoundButton()});
@@ -286,4 +335,3 @@ syncSoundButton();reset();requestAnimationFrame(frame)
 <script type="module" src="idle-pencil.js"></script>
 
 </body></html>
-

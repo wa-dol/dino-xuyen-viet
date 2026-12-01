@@ -34,6 +34,7 @@
 #d31.playing #idle-hint{opacity:0;visibility:hidden}
 </style>
 <script src="game-audio.js"></script>
+<script src="boss-rig.js"></script>
 <script>
 (()=>{
 const root=document.querySelector('#d31'),$=s=>root.querySelector(s),g=$('canvas').getContext('2d'),G=310,W=925;
@@ -168,35 +169,19 @@ let u=b.u,k=1.35,headK=S.mode==='fly'?1.18:k,x=L(b.x,b.tx,u),y=L(b.y,b.ty,u),bx=
 let by=bossFloorBand(bx-133.5*k)-108*k,bob=Math.sin(phase*1.5)*3*(1-u),step=Math.sin(phase*1.5)*7*(1-u);
 return {u,k,headK,x,y,bx,by,bob,step}
 }
-function bossDraw(){let b=S.boss;if(!b)return;let {u,k,headK,x,y,bx,by,bob,step}=bossPose(b),headRatio=headK/k,a=L(-.04,b.high?.03:.24,u),c='#85898e',d='#686d72',open=blinkOpen(b,9,b.state==='warn'||b.state==='strike');
-if(b.state==='warn'){g.save();g.setLineDash([7,5]);g.globalAlpha=.7+.25*Math.sin(t*(12+18*(1-b.timer/1.2)));line(x,y,b.tx,b.ty,'#777',1.7);g.beginPath();g.arc(b.tx,b.ty,24,0,Math.PI*2);g.fillStyle='#9992';g.fill();g.strokeStyle='#777';g.lineWidth=1.7;g.stroke();g.restore()}
-at(bx,by+bob,k,()=>{
-let hx=(x-bx)/k,hy=(y-by-bob)/k;
-// One cropped T-rex silhouette: heavy hips, curved back, short arms and grounded hind legs.
-p('M-251 -27Q-215 -17 -194 -36Q-178 -68 -132 -72Q-96 -70 -70 -48L-47 -22Q-54 15 -91 27Q-133 42 -169 15Q-204 -10 -251 -27Z',c);
-p('M-249 -27Q-201 -25 -167 -9Q-121 34 -85 18Q-111 50 -166 27Q-205 -10 -249 -27Z',d);
-for(let q of [-144,-122,-101])e(q,-37,3,2,'#666b70');
-for(let [lx,shift,col] of [[-151,-step,d],[-116,step,c]]){
-// The sole's lowest contour is foot+8; cancel torso bob so planted feet stay down.
-let foot=(bossFootY(bx+(lx+shift-16)*k,bx+(lx+shift+28)*k)-by-bob)/k-8;
-e(lx-8,16,24,31,col);
-p(`M${lx-9} 25Q${lx+16} 45 ${lx+11} 59Q${lx-1} 74 ${lx+shift+1} ${foot-12}`,null,col,27);
-p(`M${lx+shift+1} ${foot-15}Q${lx+shift-10} ${foot-2} ${lx+shift+4} ${foot+2}L${lx+shift+23} ${foot+2}L${lx+shift+28} ${foot+8}H${lx+shift-16}Q${lx+shift-25} ${foot+2} ${lx+shift-13} ${foot-10}Z`,col);
+function bossDraw(){
+ const b=S.boss;if(!b)return;
+ const rig=window.DinoBossRig;if(!rig)return;
+ let state=0,seconds=t,high=b.high;
+ if(b.state==='prepare'){state=high?1:3;seconds=(1-C(b.timer/.6,0,1))*.4}
+ else if(b.state==='warn'){state=high?1:3;seconds=.4+(1-C(b.timer/1.2,0,1))*.8}
+ else if(b.state==='strike'){state=high?2:4;seconds=(1-C(b.timer/.28,0,1))*17/60}
+ else if(b.state==='recover'){state=high?5:6;seconds=(1-C(b.timer/.65,0,1))*.65}
+ const x=L(b.x,b.tx,b.u),y=L(b.y,b.ty,b.u);
+ const floor=bossFloorBand(x-150);
+ const aim=rig.draw(g,{state,seconds,x,floor,attack:b.state==='strike'||b.state==='recover',targetY:y});
+ if(b.state==='warn'){g.save();g.setLineDash([7,5]);g.globalAlpha=.7+.25*Math.sin(t*(12+18*(1-b.timer/1.2)));line(aim.x,aim.y,b.tx,b.ty,'#777',1.7);g.beginPath();g.arc(b.tx,b.ty,24,0,Math.PI*2);g.fillStyle='#9992';g.fill();g.strokeStyle='#777';g.lineWidth=1.7;g.stroke();g.restore()}
 }
-// Neck and tiny forearms remain joined to the head as it dives.
-p(`M-92 -54Q-67 -66 ${hx-72*headRatio} ${hy-58*headRatio}L${hx-74*headRatio} ${hy+8*headRatio}Q-68 28 -93 13Z`,c);
-p('M-69 2Q-55 15 -44 13L-35 20L-38 25L-51 22L-58 25L-66 20Z',d);
-g.save();g.translate(hx,hy);g.scale(headRatio,headRatio);g.translate(-76,-24);g.rotate(a);g.translate(76,24);
-g.save();g.translate(-72,-9);g.rotate(b.jaw*.58);g.translate(72,9);
-p('M-83 -9Q-42 -2 9 -17Q25 -16 22 4Q15 22 -21 25Q-62 25 -81 10Z','#44494d');
-p('M-76 4Q-40 15 11 3Q21 1 20 10Q9 26 -24 26Q-64 25 -79 13Z',d);
-p('M-66 5L-57 -2L-50 8L-42 0L-34 9L-25 0L-18 9L-9 0L-2 8L8 -1L14 6Z','#fff');g.restore();
-p('M-105 -27Q-105 -56 -83 -69Q-60 -83 -31 -71Q-5 -64 2 -50Q24 -50 29 -36Q32 -19 16 -15Q-3 -12 -23 -15Q-65 -7 -92 -15Q-105 -17 -105 -27Z',c);
-p('M-106 -27Q-99 -57 -83 -65Q-77 -38 -92 -15Q-106 -16 -106 -27Z',d);
-p('M-18 -16L-10 -8L-2 -16L6 -8L13 -17L21 -13L16 -5Q-1 0 -17 -6Z','#fff');
-blinkEye(-43,-48,12,15,open,()=>{e(-40,-46,7,11,'#303236');e(-43,-52,2,3,'#fff')},'#303236');p('M-60 -66Q-43 -76 -27 -64',null,'#565b60',7);e(15,-33,3,2,'#4b5054');e(22,-31,2,2,'#4b5054');
-g.restore();
-})}
 function buildCave(){for(let pos=S.caveIn+850,i=0;pos<S.caveOut-650;pos+=S.caveCount?R(450,520):R(500,550),i++){let center=S.caveCount?R(120,190):R(140,170);S.gates.push({pos,center,passed:false});if(i%3===0)item(pos-155,Math.floor(R(0,3)),true,G-center)}}
 function edge(world,side){let z=world-S.caveIn,i=Math.floor(z/32),f=M(z,32)/32,h=10+28*M(Math.sin(i*127.1+side*31)*43758,1),peak=.2+.6*M(Math.sin(i*19.2+side*13)*12345,1);return 8+h*(f<peak?f/peak:(1-f)/(1-peak))}
 function caveTerrain(){let l=Math.max(0,S.caveIn-S.d),r=Math.min(W,S.caveOut-S.d);if(l>=r)return;for(let side=0;side<2;side++){g.beginPath();g.moveTo(l,side?G:0);for(let x=l;x<=r;x+=3)g.lineTo(x,side?G-edge(x+S.d,side):edge(x+S.d,side));g.lineTo(r,side?G:0);g.closePath();g.fillStyle='#777b80';g.fill();for(let x=l+10;x<r-10;x+=37){let h=edge(x+S.d,side);p(side?`M${x-9} ${G}L${x} ${G-h}L${x+4} ${G}Z`:`M${x-9} 0L${x} ${h}L${x+4} 0Z`,'#696d72')}}}

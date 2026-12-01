@@ -54,9 +54,10 @@ const deathLines={
 let captionSeed=(Date.now()>>>0)||1,previousDeathLine='';
 function deathLine(kind){const pool=deathLines.common.concat(deathLines[kind]||deathLines.obstacle);captionSeed=(Math.imul(captionSeed,1664525)+1013904223)>>>0;let i=captionSeed%pool.length;if(pool[i]===previousDeathLine)i=(i+1)%pool.length;return previousDeathLine=pool[i]}
 const cities='Hà Nội|Bắc Ninh|Hưng Yên|Hải Phòng|Quảng Ninh|Lạng Sơn|Cao Bằng|Tuyên Quang|Lào Cai|Lai Châu|Điện Biên|Sơn La|Thái Nguyên|Phú Thọ|Ninh Bình|Thanh Hóa|Nghệ An|Hà Tĩnh|Quảng Trị|Huế|Đà Nẵng|Quảng Ngãi|Gia Lai|Đắk Lắk|Khánh Hòa|Lâm Đồng|Đồng Nai|Tây Ninh|TP. Hồ Chí Minh|Đồng Tháp|Vĩnh Long|Cần Thơ|An Giang|Cà Mau'.split('|');
+const caveStyles=['ceiling','floor','staggered'];
 const forms=[['T-Rex','#ff9c27','#d87a20',0],['Rồng gai','#ed7768','#c74f43',150],['Triceratops','#85bc6d','#5b924a',400],['Pterosaur','#69a9e1','#437bb8',750],['Rồng tiến hóa','#a484d9','#7650b5',1200],['Thiên Long','#e9bc55','#ac7829',2400]],colors=['#efb92e','#54b5f6','#a37bdf'];
 let S,t=0,last=0,bg=0,phase=0,hi=0;try{hi=+localStorage.getItem('dino17-hi')||0}catch(e){}
-function reset(){sound.reset();root.classList.remove('playing');let caveIn=Math.round(R(7500,7900)),caveOut=caveIn+Math.round(R(7100,7500));S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,f:0,wing:0,used:false,glide:0,auto:0,land:false,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};$('#status').textContent='';buildCave()}
+function reset(){sound.reset();root.classList.remove('playing');let caveIn=Math.round(R(7500,7900)),caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length));S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,f:0,wing:0,used:false,glide:0,auto:0,land:false,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};$('#status').textContent='';buildCave()}
 function say(s,n=2,kind='event'){if(S.state==='run'){S.caption=s;S.captionKind=kind;S.toast=n}}
 function updateCaption(sec){
  if(S.state!=='run')return;
@@ -182,9 +183,22 @@ function bossDraw(){
  const aim=rig.draw(g,{state,seconds,x,floor,attack:b.state==='strike'||b.state==='recover',targetY:y});
  if(b.state==='warn'){g.save();g.setLineDash([7,5]);g.globalAlpha=.7+.25*Math.sin(t*(12+18*(1-b.timer/1.2)));line(aim.x,aim.y,b.tx,b.ty,'#777',1.7);g.beginPath();g.arc(b.tx,b.ty,24,0,Math.PI*2);g.fillStyle='#9992';g.fill();g.strokeStyle='#777';g.lineWidth=1.7;g.stroke();g.restore()}
 }
-function buildCave(){for(let pos=S.caveIn+850,i=0;pos<S.caveOut-650;pos+=S.caveCount?R(450,520):R(500,550),i++){let center=S.caveCount?R(120,190):R(140,170);S.gates.push({pos,center,passed:false});if(i%3===0)item(pos-155,Math.floor(R(0,3)),true,G-center)}}
-function edge(world,side){let z=world-S.caveIn,i=Math.floor(z/32),f=M(z,32)/32,h=10+28*M(Math.sin(i*127.1+side*31)*43758,1),peak=.2+.6*M(Math.sin(i*19.2+side*13)*12345,1);return 8+h*(f<peak?f/peak:(1-f)/(1-peak))}
-function caveTerrain(){let l=Math.max(0,S.caveIn-S.d),r=Math.min(W,S.caveOut-S.d);if(l>=r)return;for(let side=0;side<2;side++){g.beginPath();g.moveTo(l,side?G:0);for(let x=l;x<=r;x+=3)g.lineTo(x,side?G-edge(x+S.d,side):edge(x+S.d,side));g.lineTo(r,side?G:0);g.closePath();g.fillStyle='#777b80';g.fill();for(let x=l+10;x<r-10;x+=37){let h=edge(x+S.d,side);p(side?`M${x-9} ${G}L${x} ${G-h}L${x+4} ${G}Z`:`M${x-9} 0L${x} ${h}L${x+4} 0Z`,'#696d72')}}}
+function buildCave(){for(let pos=S.caveIn+850,i=0;pos<S.caveOut-650;pos+=S.caveCount?R(450,520):R(500,550),i++){
+ let side=S.caveStyle==='staggered'?(i%2?'bottom':'top'):S.caveStyle==='ceiling'?'top':'bottom';
+ let topTip=side==='top'?R(S.caveCount?125:115,S.caveCount?170:155):null;
+ let bottomTip=side==='bottom'?R(S.caveCount?165:180,S.caveCount?210:225):null;
+ let center=side==='top'?Math.max(190,topTip+42)+R(0,10):Math.min(120,bottomTip-45)-R(0,10),width=R(52,78);
+ S.gates.push({pos,center,width,topTip,bottomTip,passed:false});
+ if(i%3===0)item(pos-155,Math.floor(R(0,3)),true,G-center);
+}}
+function edge(world,side){
+ let smooth=(S.caveStyle==='ceiling'&&side===1)||(S.caveStyle==='floor'&&side===0);
+ if(smooth)return 10+3*Math.sin(world/70)+2*Math.sin(world/23);
+ let cell=S.caveStyle==='staggered'?32:side?38:43,z=world-S.caveIn,i=Math.floor(z/cell),f=M(z,cell)/cell;
+ let h=10+28*M(Math.sin(i*127.1+side*31)*43758,1),peak=.2+.6*M(Math.sin(i*19.2+side*13)*12345,1);
+ return 8+h*(f<peak?f/peak:(1-f)/(1-peak));
+}
+function caveTerrain(){let l=Math.max(0,S.caveIn-S.d),r=Math.min(W,S.caveOut-S.d);if(l>=r)return;for(let side=0;side<2;side++){g.beginPath();g.moveTo(l,side?G:0);for(let x=l;x<=r;x+=3)g.lineTo(x,side?G-edge(x+S.d,side):edge(x+S.d,side));g.lineTo(r,side?G:0);g.closePath();g.fillStyle='#777b80';g.fill();if((S.caveStyle==='ceiling'&&side===1)||(S.caveStyle==='floor'&&side===0))continue;for(let x=l+10;x<r-10;x+=37){let h=edge(x+S.d,side);p(side?`M${x-9} ${G}L${x} ${G-h}L${x+4} ${G}Z`:`M${x-9} 0L${x} ${h}L${x+4} 0Z`,'#696d72')}}}
 function portal(world,exit=false){let x=world-S.d;if(x<-280||x>W+280)return;at(x,G,1,()=>{
 // The arch and the cave wall share one silhouette; the long shoulders meet
 // the continuous cave ceiling and floor on the inside of the opening.
@@ -211,7 +225,10 @@ p('M43 -280Q81 -252 81 -198H53Q53 -234 27 -254Z','#777c80');
 for(let h=-44;h>=-195;h-=44){line(-81,h,-53,h,'#4b5055',2);line(53,h,81,h,'#555a5f',2)}
 p('M-88 0H-50V-14H-88ZM50 0H88V-14H50Z','#575c61');
 })}
-function gate(a){let x=a.pos-S.d;if(x<-100||x>W+100)return;let top=a.center-86,bot=a.center+86;at(x,0,1,()=>{p(`M0 0H62V${top-20}L43 ${top-8}L32 ${top}L13 ${top-15}L0 ${top-26}Z`,'#73777b');p(`M0 ${G}H62V${bot+20}L43 ${bot+8}L24 ${bot}L10 ${bot+15}L0 ${bot+26}Z`,'#73777b');p(`M0 0H19L32 ${top}L13 ${top-15}L0 ${top-26}Z`,'#62676c');p(`M0 ${G}H18L24 ${bot}L10 ${bot+15}L0 ${bot+26}Z`,'#62676c')})}
+function gate(a){let x=a.pos-S.d,w=a.width;if(x<-100||x>W+100)return;at(x,0,1,()=>{
+ if(a.topTip!==null){let y=a.topTip;p(`M0 0H${w}V${y-35}L${w*.78} ${y-13}L${w*.52} ${y}L${w*.23} ${y-24}L0 ${y-42}Z`,'#73777b');p(`M0 0H${w*.25}L${w*.52} ${y}L${w*.23} ${y-24}L0 ${y-42}Z`,'#62676c');line(w*.52,y-12,w*.58,y-38,'#555a5f',1.3)}
+ if(a.bottomTip!==null){let y=a.bottomTip;p(`M0 ${G}H${w}V${y+39}L${w*.77} ${y+20}L${w*.43} ${y}L${w*.18} ${y+22}L0 ${y+42}Z`,'#73777b');p(`M0 ${G}H${w*.2}L${w*.43} ${y}L${w*.18} ${y+22}L0 ${y+42}Z`,'#62676c');line(w*.43,y+15,w*.5,y+40,'#555a5f',1.3)}
+})}
 function drawItem(a){let x=a.pos-S.d;if(x<-50||x>W+50)return;at(x,G-a.z+Math.sin(t*3+a.pos)*3,1,()=>{if(a.k===0){e(0,0,13,13,'#d89c20');e(0,0,10,10,colors[0]);e(0,0,6,6,'#ffe29a')}else if(a.k===1)p('M0 -18L-13 3H-1L-6 19L15 -8H4L9 -18Z',colors[1]);else p('M0 -19L15 -3L10 13L0 20L-10 13L-15 -3Z',colors[2])})}
 function rockDraw(a,update){let x=a.pos-S.d,q=(x-S.x)/(speed()*60),y=a.depth;if(q>2||q<-.8)return;if(update&&q>0&&x<W&&!a.soundWarned){a.soundWarned=true;sound.cue('meteor')}if(q>0){g.save();g.setLineDash([5,6]);line(x,y,x+260,y-350,'#aaa');g.restore();e(x,y-2,18,3,'#9995')}if(q<=1.1&&q>0){let u=q/1.1,mx=x+u*260,my=y-14-u*350;at(mx,my,1,()=>{let grad=g.createLinearGradient(0,0,85,-100);grad.addColorStop(0,'#ef9446');grad.addColorStop(1,'#ef944600');p('M-10 -5L78 -102L8 12Z',grad);p('M-13 -4L-8 -13L5 -15L14 -6L11 10L-2 15L-14 7Z','#666b70')});if(update&&!S.auto&&hit(mx,my,12))die('Thiên thạch trúng rồi!','meteor')}if(update&&q<=0&&!a.hit){a.hit=true;burst(x,y-5,'#999',15);if(!S.auto&&hit(x,y-14,14))die('Thiên thạch trúng rồi!','meteor');else S.bonus+=5}}
 const art=['M-65 0V-40H65V0M-75 -40L-50 -68H50L75 -40ZM-30 -68V-90H30V-68M-40 -90L0 -110L40 -90Z','M-90 0V-70M90 0V-70M-90 -70Q0 30 90 -70M-110 -15H110','M-90 0L-60 -80L-35 -40L0 -105L60 0M30 0L65 -70L100 0','M-80 0V-50H-45V0M-35 0V-90H0V0M10 0V-125H35V0M45 0V-60H80V0','M-65 0V-38H65V0M-75 -38L0 -88L75 -38ZM-15 0V-30H15V0','M-30 0V-55M-30 -55Q-80 -90 -45 -95Q-20 -120 0 -90Q30 -80 -30 -55Z','M-90 0V-40Q0 -140 90 -40V0M-50 0V-35Q0 -95 50 -35V0'];
@@ -237,13 +254,13 @@ let world=S.d+S.x;
 if(S.mode==='run'&&world>=S.caveIn-280){S.mode='entry';sound.cue('cave');S.auto=0;S.glide=0;S.vy=0;if(S.boss&&S.boss.state!=='leave'){bossLeave(S.boss);S.bonus+=30}say('Vào hang, chuẩn bị bay!')}
 if(S.mode==='entry'){S.y=L(S.y,125,dt*.08);S.vy=0;if(world>=S.caveIn+120){S.mode='fly';S.bossAt=S.d+2800;say(flapHint,3,'instruction')}}
 else if(S.mode==='fly'){let a=S.gates.find(a=>!a.passed);if(world>=S.caveOut-180){S.mode='exit';S.auto=0;S.vy=0}else if(S.auto&&a){S.y=L(S.y,G-a.center-27,dt*.14);S.vy=0}else{S.auto=0;S.vy-=.29*dt;S.y+=S.vy*dt}if(S.mode==='fly'&&(G-S.y-57<edge(world,0)||S.y<edge(world,1)))die('Chạm thạch nhũ rồi!','fly')}
-else if(S.mode==='exit'){if(world<S.caveOut+90)S.y=L(S.y,110,dt*.1);else S.y=Math.max(0,S.y-4*dt);if(!S.y&&world>S.caveOut){S.mode='run';S.caveCount++;S.bonus+=50;S.caveIn=S.d+Math.round(R(12500,13800));S.caveOut=S.caveIn+Math.round(R(7100,7600));S.caves.push({start:S.caveIn,end:S.caveOut});S.gates=[];S.items=S.items.filter(a=>a.pos>S.d);S.cursor=S.d+950;S.bossAt=S.d+Math.round(R(3300,3900));buildCave();say('Qua hang rồi ní! +50')}}
+else if(S.mode==='exit'){if(world<S.caveOut+90)S.y=L(S.y,110,dt*.1);else S.y=Math.max(0,S.y-4*dt);if(!S.y&&world>S.caveOut){S.mode='run';S.caveCount++;S.bonus+=50;S.caveIn=S.d+Math.round(R(12500,13800));S.caveOut=S.caveIn+Math.round(R(7100,7600));S.caveStyle=caveStyles[(S.caveVariant+S.caveCount)%caveStyles.length];S.caves.push({start:S.caveIn,end:S.caveOut});S.gates=[];S.items=S.items.filter(a=>a.pos>S.d);S.cursor=S.d+950;S.bossAt=S.d+Math.round(R(3300,3900));buildCave();say('Qua hang rồi ní! +50')}}
 else if(S.auto){S.y=L(S.y,106,dt*.18);S.vy=0;S.used=true}else if(S.land){S.y=Math.max(0,S.y-5*dt);if(!S.y){S.land=false;S.used=false}}else if(S.glide>0){S.glide-=sec;S.y=L(S.y,106+S.f*4,dt*.16);S.vy=0}else{S.y+=S.vy*dt;S.vy-=.65*dt}
 S.y=C(S.y,0,S.mode==='fly'?G:180);if(!S.y){S.vy=0;S.used=false}S.wing=L(S.wing,['fly','entry','exit'].includes(S.mode)||S.auto||S.glide>0?1:0,dt*.18);
 if(S.state==='run'){if(S.mode==='run')while(S.cursor<S.d+1000)plan();if(S.mode==='run'||S.mode==='entry'||S.mode==='fly')bossUpdate(dt,sec);
 for(let a of S.items){let x=a.pos-S.d;if(!a.used&&Math.abs(x-S.x-10)<45&&(S.mode==='fly'||!a.high||S.used||S.auto)&&a.z+17>=S.y&&a.z-17<=S.y+(S.mode==='fly'?57:80)){a.used=true;S.auto+=a.k+1;S.color=a.k;S.land=false;S.combo++;sound.cue(a.k===0?'coin':'powerup',{combo:S.combo,kind:a.k});burst(x,G-a.z,colors[a.k]);say('Tự vượt '+S.auto+' chướng ngại',2,'reward')}}
 for(let a of S.obs){if(a.motion){a.pos-=dt*(a.motion==='rolling'?.65:.4);a.angle+=(a.motion==='rolling'?.05:-.035)*dt;a.bob+=dt*.08}let {x,y}=obstacleXY(a),moving=!!a.motion,[w,z]=moving?[42,42]:dims[a.k],h=a.air?105:0;if(!S.auto&&(moving?hit(x+21,a.motion==='flying'?y:y-21,a.motion==='flying'?16:19):x<S.x+30&&x+w>S.x-15&&S.y<z+h-4&&S.y+69>h+4))die('Vướng chướng ngại rồi!');if(!a.passed&&x+w<S.x-20){a.passed=true;if(S.auto&&!--S.auto)S.land=true}}
-if(S.mode==='fly')for(let a of S.gates){let x=a.pos-S.d;if(x<S.x+30&&x+62>S.x-13&&(G-S.y-57<a.center-86||G-S.y-4>a.center+86))die('Vướng thạch nhũ rồi!','fly');if(!a.passed&&x+62<S.x-20){a.passed=true;S.bonus+=5;if(S.auto)S.auto--}}
+if(S.mode==='fly')for(let a of S.gates){let x=a.pos-S.d,top=G-S.y-57,bottom=G-S.y-4;if(x<S.x+30&&x+a.width>S.x-13&&((a.topTip!==null&&top<a.topTip)||(a.bottomTip!==null&&bottom>a.bottomTip)))die('Vướng thạch nhũ rồi!','fly');if(!a.passed&&x+a.width<S.x-20){a.passed=true;S.bonus+=5;if(S.auto)S.auto--}}
 let f=S.f;for(let i=1;i<5;i++)if(S.score>=forms[i][3])S.f=i;if(S.score>=2400&&S.combo>=10)S.f=5;if(f!==S.f){sound.cue('evolve');burst(S.x,G-S.y-40,forms[S.f][1],20)}if(S.score>hi){hi=S.score;try{localStorage.setItem('dino17-hi',hi)}catch(e){}}if((S.auto||S.glide>0)&&Math.random()<.25*dt)burst(S.x-30,G-S.y-20,S.auto?colors[S.color]:forms[S.f][1],1)
 }}
 let m=Math.floor(S.d/1700)%34;g.fillStyle='#fff';g.fillRect(0,0,W,340);scenery();line(0,G,W,G,'#999');
@@ -269,3 +286,4 @@ syncSoundButton();reset();requestAnimationFrame(frame)
 <script type="module" src="idle-pencil.js"></script>
 
 </body></html>
+

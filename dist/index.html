@@ -55,7 +55,7 @@ function deathLine(kind){const pool=deathLines.common.concat(deathLines[kind]||d
 const cities='Hà Nội|Bắc Ninh|Hưng Yên|Hải Phòng|Quảng Ninh|Lạng Sơn|Cao Bằng|Tuyên Quang|Lào Cai|Lai Châu|Điện Biên|Sơn La|Thái Nguyên|Phú Thọ|Ninh Bình|Thanh Hóa|Nghệ An|Hà Tĩnh|Quảng Trị|Huế|Đà Nẵng|Quảng Ngãi|Gia Lai|Đắk Lắk|Khánh Hòa|Lâm Đồng|Đồng Nai|Tây Ninh|TP. Hồ Chí Minh|Đồng Tháp|Vĩnh Long|Cần Thơ|An Giang|Cà Mau'.split('|');
 const forms=[['T-Rex','#ff9c27','#d87a20',0],['Rồng gai','#ed7768','#c74f43',150],['Triceratops','#85bc6d','#5b924a',400],['Pterosaur','#69a9e1','#437bb8',750],['Rồng tiến hóa','#a484d9','#7650b5',1200],['Thiên Long','#e9bc55','#ac7829',2400]],colors=['#efb92e','#54b5f6','#a37bdf'];
 let S,t=0,last=0,bg=0,phase=0,hi=0;try{hi=+localStorage.getItem('dino17-hi')||0}catch(e){}
-function reset(){sound.reset();root.classList.remove('playing');let caveIn=Math.round(R(7500,7900)),caveOut=caveIn+Math.round(R(7100,7500));S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,score:0,bonus:0,f:0,wing:0,used:false,glide:0,auto:0,land:false,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};$('#status').textContent='';buildCave()}
+function reset(){sound.reset();root.classList.remove('playing');let caveIn=Math.round(R(7500,7900)),caveOut=caveIn+Math.round(R(7100,7500));S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,f:0,wing:0,used:false,glide:0,auto:0,land:false,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};$('#status').textContent='';buildCave()}
 function say(s,n=2,kind='event'){if(S.state==='run'){S.caption=s;S.captionKind=kind;S.toast=n}}
 function updateCaption(sec){
  if(S.state!=='run')return;
@@ -83,7 +83,10 @@ if(open<=.08){p(`M${x-rx+1} ${y}Q${x} ${y+2} ${x+rx-1} ${y-1}`,null,color,2.5);r
 g.save();g.beginPath();g.ellipse(x,y,rx,Math.max(.2,ry*open),0,0,Math.PI*2);g.clip();e(x,y,rx,ry,'white');draw();g.restore()
 }
 function burst(x,y,c,n=10){for(let i=0;i<n;i++)S.fx.push({x,y,vx:R(-4,3),vy:R(-4,1),age:0,life:R(.3,.8),r:R(2,6),c})}
-function speed(){return S.mode==='fly'?5.2:(5.2+Math.min(2.1,S.score/600))*(1+S.f*.12)}
+// Keep one continuous pace across city, evolution and cave boundaries.
+// Evolution adds a small target increase, applied over time instead of a step.
+function speed(){return S.pace}
+function advancePace(dt){let target=5.2+Math.min(2,S.d/10000)+S.f*.12;S.pace=Math.min(target,S.pace+.003*dt)}
 function input(){
 if(S.state==='dying')return;
 if(S.state==='over')reset();
@@ -244,7 +247,7 @@ function frame(now){let dt=Math.min(2,(now-last)/16.667||1),sec=dt/60;last=now;t
 if(S.state==='ready'){bg+=dt*.6;phase+=dt*.3}
 if(S.state==='dying')deathUpdate(dt,sec);
 if(S.state==='start'||S.state==='run'){
-if(S.state==='start'){S.start=C(S.start+sec/.72,0,1);S.x=L(462,115,S.start*S.start*(3-2*S.start));bg+=dt*2;if(S.start===1)S.state='run'}else{let v=speed();S.d+=v*dt;bg+=v*dt;phase+=v*dt*.065;S.score=Math.floor(S.d/12)+S.bonus}
+if(S.state==='start'){S.start=C(S.start+sec/.72,0,1);S.x=L(462,115,S.start*S.start*(3-2*S.start));bg+=dt*2;if(S.start===1)S.state='run'}else{advancePace(dt);let v=speed();S.d+=v*dt;bg+=v*dt;phase+=v*dt*.065;S.score=Math.floor(S.d/12)+S.bonus}
 let world=S.d+S.x;
 if(S.mode==='run'&&world>=S.caveIn-280){S.mode='entry';sound.cue('cave');S.auto=0;S.glide=0;S.vy=0;if(S.boss&&S.boss.state!=='leave'){bossLeave(S.boss);S.bonus+=30}say('Vào hang, chuẩn bị bay!')}
 if(S.mode==='entry'){S.y=L(S.y,125,dt*.08);S.vy=0;if(world>=S.caveIn+120){S.mode='fly';S.bossAt=S.d+2800;say(flapHint,3,'instruction')}}

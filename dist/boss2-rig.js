@@ -25,6 +25,23 @@ function paint(ctx,m){for(let i=0;i<data.shapes.length;i++){
  const sh=data.shapes[i],n=sh.node,[a,b,c,d,x,y]=m[n],[px,py]=data.nodes[n].pivot;
  ctx.save();ctx.transform(a,b,c,d,x-a*px-c*py,y-b*px-d*py);ctx.fillStyle=sh.color;ctx.fill(paths[i]);ctx.restore();
 }}
+function paintPart(ctx,m,i){const sh=data.shapes[i],n=sh.node,[a,b,c,d,x,y]=m[n],[px,py]=data.nodes[n].pivot;
+ ctx.save();ctx.transform(a,b,c,d,x-a*px-c*py,y-b*px-d*py);ctx.fillStyle=sh.color;ctx.fill(paths[i]);ctx.restore()}
+function trackEyes(ctx,p,lookY){
+ if(!Number.isFinite(lookY))return;
+ for(const [node,white,pupil,glint,brow,cx,cy] of [
+  ['Upper eye',38,39,40,41,807,110],['Lower eye',61,62,63,64,801,266]
+ ]){
+  const eyeY=p.ty+p.scale*point(p.m,node,cx,cy)[1],dy=clamp((lookY-eyeY)/105,-1,1)*7;
+  const [a,b,c,d,x,y]=p.m[node],[px,py]=data.nodes[node].pivot;
+  ctx.save();ctx.transform(a,b,c,d,x-a*px-c*py,y-b*px-d*py);
+  ctx.fillStyle=data.shapes[white].color;ctx.fill(paths[white]);
+  ctx.save();ctx.clip(paths[white]);ctx.translate(0,dy);
+  ctx.fillStyle=data.shapes[pupil].color;ctx.fill(paths[pupil]);
+  ctx.fillStyle=data.shapes[glint].color;ctx.fill(paths[glint]);ctx.restore();ctx.restore();
+  paintPart(ctx,p.m,brow);
+ }
+}
 function layout(state,seconds,x,floor){
  const m=matrices(pose(state,seconds)),scale=.56;
  const anchor=point(m,'Body',946,300),feet=[point(m,'Front leg',385,430),point(m,'Back leg',630,420)];
@@ -57,10 +74,11 @@ async function load(){if(loading||disabled||rive)return;loading=true;const s={};
   rive=s;console.info('Boss 2: Rive runtime active');
  }catch(err){disabled=true;for(const k of ['animation','artboard','file','renderer'])try{s[k]?.delete()}catch{};console.warn('Boss 2: using matching vector keyframes',err)}finally{loading=false}
 }
-function draw(ctx,{state,seconds,x,floor}){
+function draw(ctx,{state,seconds,x,floor,lookY}){
  if(!rive&&!disabled&&!loading)void load();
  const p=layout(state,seconds,x,floor);ctx.save();ctx.translate(p.tx,p.ty);ctx.scale(p.scale,p.scale);
  if(rive){try{riveFrame(rive,state,seconds);ctx.drawImage(rive.canvas,0,0)}catch(err){disabled=true;rive=null;paint(ctx,p.m)}}else paint(ctx,p.m);
+ trackEyes(ctx,p,lookY);
  ctx.restore();return p;
 }
 window.DinoBoss2Rig=Object.freeze({draw,load,measure:layout});

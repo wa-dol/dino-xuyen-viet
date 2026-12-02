@@ -295,9 +295,11 @@ return {u,k,headK,x,y,bx,by,bob,step}
 }
 function bossDraw(){
  const b=S.boss;if(!b)return;
+ const playerY=G-S.y-48,eyeDt=Math.max(0,t-(b.lookTime??t));
+ b.lookY=(b.lookY??playerY)+(playerY-(b.lookY??playerY))*(1-Math.exp(-eyeDt*11));b.lookTime=t;
  if(b.type===2){
   const rig=window.DinoBoss2Rig,state=b.state==='combo'?6:0,seconds=b.state==='combo'?boss2AnimationTime(b.elapsed):t;
-  rig.draw(g,{state,seconds,x:b.x+(state===6?boss2Lunge(seconds):0),floor:bossFloorBand(b.x-150)});return;
+  rig.draw(g,{state,seconds,x:b.x+(state===6?boss2Lunge(seconds):0),floor:bossFloorBand(b.x-150),lookY:b.lookY});return;
  }
  const rig=window.DinoBossRig;if(!rig)return;
  let state=0,seconds=t,high=b.high;
@@ -309,7 +311,7 @@ function bossDraw(){
  const floor=bossFloorBand(x-150);
  const chase=b.state==='enter'||b.state==='chase',stride=M(seconds,.3)/.3;
  const impact=chase?Math.pow(Math.max(0,1-stride/.34),2):0;
- const aim=rig.draw(g,{state,seconds,x,floor,attack:b.state==='strike'||b.state==='recover',targetY:y,impact});
+ const aim=rig.draw(g,{state,seconds,x,floor,attack:b.state==='strike'||b.state==='recover',targetY:y,lookY:b.lookY,impact});
  // A short grounded puff follows the planted foot on each heavy stride.
  if(chase&&aim.feet?.length){
   let q=stride,foot=aim.feet.reduce((a,p)=>p.y>a.y?p:a);

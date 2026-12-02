@@ -19,6 +19,20 @@ function matrices(v){
 }
 function point(m,n,x,y){const [a,b,c,d,e,f]=m[n],[px,py]=data.nodes[n].pivot;return [a*(x-px)+c*(y-py)+e,b*(x-px)+d*(y-py)+f]}
 function paint(ctx,m){for(let i=0;i<data.shapes.length;i++){let sh=data.shapes[i],n=sh.node,[a,b,c,d,x,y]=m[n],[px,py]=data.nodes[n].pivot;ctx.save();ctx.transform(a,b,c,d,x-a*px-c*py,y-b*px-d*py);ctx.fillStyle=sh.color;ctx.fill(paths[i]);ctx.restore()}}
+function paintPart(ctx,m,i){let sh=data.shapes[i],n=sh.node,[a,b,c,d,x,y]=m[n],[px,py]=data.nodes[n].pivot;ctx.save();ctx.transform(a,b,c,d,x-a*px-c*py,y-b*px-d*py);ctx.fillStyle=sh.color;ctx.fill(paths[i]);ctx.restore()}
+function trackEyes(ctx,m,tx,ty,scale,lookY){
+ if(!Number.isFinite(lookY))return;
+ const eyeY=ty+scale*point(m,'Eyes',587,111)[1],dy=clamp((lookY-eyeY)/105,-1,1)*9;
+ const [a,b,c,d,x,y]=m.Eyes,[px,py]=data.nodes.Eyes.pivot;
+ ctx.save();ctx.transform(a,b,c,d,x-a*px-c*py,y-b*px-d*py);
+ for(const [white,pupil] of [[26,28],[27,29]]){
+  ctx.fillStyle=data.shapes[white].color;ctx.fill(paths[white]);
+  ctx.save();ctx.clip(paths[white]);ctx.translate(0,dy);
+  ctx.fillStyle=data.shapes[pupil].color;ctx.fill(paths[pupil]);
+  ctx.fillStyle=data.shapes[30].color;ctx.fill(paths[30]);ctx.restore();
+ }
+ ctx.restore();paintPart(ctx,m,31);
+}
 function riveFrame(s,state,seconds,neckOffset=0){const duration=data.animations[state].duration/60,at=data.animations[state].loop?((seconds%duration+duration)%duration):clamp(seconds,0,Math.max(0,duration-.0001));
  if(s.state!==state||at<s.time-0.000001||!s.animation){s.animation?.delete();const a=s.artboard.animationByName(data.animations[state].name);if(!a)throw Error('Missing boss timeline');s.animation=new s.runtime.LinearAnimationInstance(a,s.artboard);s.time=0;s.state=state}
  s.animation.advance(Math.max(0,at-s.time));s.time=at;s.animation.apply(1);
@@ -38,7 +52,7 @@ async function load(){if(loading||disabled||rive)return;loading=true;let s={};
  }catch(err){disabled=true;for(const k of ['animation','artboard','file','renderer'])try{s[k]?.delete()}catch{};console.warn('Boss: using matching vector keyframes',err)}finally{loading=false}}
 function draw(ctx,opts){
  if(!rive&&!disabled&&!loading)void load();
- const {state,seconds,x,floor,attack,targetY,impact=0}=opts,scale=.56;
+ const {state,seconds,x,floor,attack,targetY,lookY,impact=0}=opts,scale=.56;
  const v=pose(state,seconds);let m=matrices(v);
  let mouth=point(m,'Head',690,215);
  // Ground reference: the lowest running foot. Stabilize the rear against cave terrain.
@@ -57,6 +71,7 @@ function draw(ctx,opts){
   try{riveFrame(rive,state,seconds,neckOffset);ctx.drawImage(rive.canvas,0,0)}
   catch(err){disabled=true;rive=null;paint(ctx,m)}
  }else paint(ctx,m);
+ trackEyes(ctx,m,tx,ty,scale,lookY);
  ctx.restore();return {x:tx+scale*mouth[0],y:ty+scale*mouth[1],feet:feet.map(p=>({x:tx+scale*p[0],y:ty+scale*p[1]}))};
 }
 window.DinoBossRig={draw,load};

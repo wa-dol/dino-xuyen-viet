@@ -19,24 +19,26 @@ function matrices(v){
 }
 function point(m,n,x,y){const [a,b,c,d,e,f]=m[n],[px,py]=data.nodes[n].pivot;return [a*(x-px)+c*(y-py)+e,b*(x-px)+d*(y-py)+f]}
 function paint(ctx,m){for(let i=0;i<data.shapes.length;i++){let sh=data.shapes[i],n=sh.node,[a,b,c,d,x,y]=m[n],[px,py]=data.nodes[n].pivot;ctx.save();ctx.transform(a,b,c,d,x-a*px-c*py,y-b*px-d*py);ctx.fillStyle=sh.color;ctx.fill(paths[i]);ctx.restore()}}
-function riveFrame(s,state,seconds){const duration=data.animations[state].duration/60,at=data.animations[state].loop?((seconds%duration+duration)%duration):clamp(seconds,0,Math.max(0,duration-.0001));
+function riveFrame(s,state,seconds,neckOffset=0){const duration=data.animations[state].duration/60,at=data.animations[state].loop?((seconds%duration+duration)%duration):clamp(seconds,0,Math.max(0,duration-.0001));
  if(s.state!==state||at<s.time-0.000001||!s.animation){s.animation?.delete();const a=s.artboard.animationByName(data.animations[state].name);if(!a)throw Error('Missing boss timeline');s.animation=new s.runtime.LinearAnimationInstance(a,s.artboard);s.time=0;s.state=state}
- s.animation.advance(Math.max(0,at-s.time));s.time=at;s.animation.apply(1);s.artboard.advance(0);const rr=s.renderer;rr.clear();rr.save();rr.align(s.runtime.Fit.contain,s.runtime.Alignment.center,{minX:0,minY:0,maxX:size.width,maxY:size.height},s.artboard.bounds);s.artboard.draw(rr);rr.restore();
+ s.animation.advance(Math.max(0,at-s.time));s.time=at;s.animation.apply(1);
+ if(neckOffset){const neck=s.artboard.node('Neck');if(!neck)throw Error('Missing boss neck');neck.y+=neckOffset}
+ s.artboard.advance(0);const rr=s.renderer;rr.clear();rr.save();rr.align(s.runtime.Fit.contain,s.runtime.Alignment.center,{minX:0,minY:0,maxX:size.width,maxY:size.height},s.artboard.bounds);s.artboard.draw(rr);rr.restore();s.runtime.resolveAnimationFrame();
 }
 function makeCanvas(){const c=document.createElement('canvas');c.width=size.width;c.height=size.height;return c}
-function matches(s,state,seconds){riveFrame(s,state,seconds);const ref=makeCanvas(),rc=ref.getContext('2d');paint(rc,matrices(pose(state,seconds)));const a=rc.getImageData(0,0,size.width,size.height).data,b=s.canvas.getContext('2d').getImageData(0,0,size.width,size.height).data;let union=0,overlap=0,error=0;
+function matches(s,state,seconds,neckOffset=0){riveFrame(s,state,seconds,neckOffset);const ref=makeCanvas(),rc=ref.getContext('2d'),v=pose(state,seconds);v.Neck[1]+=neckOffset;paint(rc,matrices(v));const a=rc.getImageData(0,0,size.width,size.height).data,b=s.canvas.getContext('2d').getImageData(0,0,size.width,size.height).data;let union=0,overlap=0,error=0;
  for(let i=0;i<a.length;i+=16){const aa=a[i+3]>128,bb=b[i+3]>128;if(aa||bb)union++;if(aa&&bb){overlap++;error+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])}}
  return union>1000&&overlap/union>.86&&error/Math.max(1,overlap*3)<22;
 }
 async function load(){if(loading||disabled||rive)return;loading=true;let s={};
  try{const [mod,bytes]=await Promise.all([import('./assets/rive/canvas_advanced.mjs'),fetch('./assets/boss-gray.riv').then(r=>{if(!r.ok)throw Error('Missing boss asset');return r.arrayBuffer()})]);s.runtime=await mod.default({locateFile:()=>new URL('./assets/rive/rive.wasm',document.baseURI).href});s.file=await s.runtime.load(new Uint8Array(bytes));s.artboard=s.file?.artboardByName('Hungry Boss');if(!s.artboard)throw Error('Invalid boss artboard');s.canvas=makeCanvas();s.renderer=s.runtime.makeRenderer(s.canvas);s.state=-1;s.time=0;
  // Validate candidate against the approved vector rig, including layer order and animation.
- if(!matches(s,0,.3)||!matches(s,2,.22)||!matches(s,4,.22))throw Error('Boss Rive render differs from approved pose');
+ if(!matches(s,0,.3)||!matches(s,2,.22)||!matches(s,4,.22)||!matches(s,4,.14,45)||!matches(s,4,.18))throw Error('Boss Rive render differs from approved pose');
  rive=s;console.info('Boss: Rive runtime active');
  }catch(err){disabled=true;for(const k of ['animation','artboard','file','renderer'])try{s[k]?.delete()}catch{};console.warn('Boss: using matching vector keyframes',err)}finally{loading=false}}
 function draw(ctx,opts){
  if(!rive&&!disabled&&!loading)void load();
- const {state,seconds,x,floor,attack,targetY}=opts,scale=.56;
+ const {state,seconds,x,floor,attack,targetY,impact=0}=opts,scale=.56;
  const v=pose(state,seconds);let m=matrices(v);
  let mouth=point(m,'Head',690,215);
  // Ground reference: the lowest running foot. Stabilize the rear against cave terrain.
@@ -45,32 +47,17 @@ function draw(ctx,opts){
  const ty=floor-scale*ground;
  // Aiming is render-only. Exact game collision coordinates stay authoritative.
  const dy=attack?targetY-(ty+scale*mouth[1]):0;
- let retarget=attack&&Math.abs(dy)>16;
- if(retarget){v.Neck[1]+=clamp(dy/scale,-130,130);m=matrices(v);mouth=point(m,'Head',690,215)}
+ let retarget=attack&&Math.abs(dy)>16,neckOffset=retarget?clamp(dy/scale,-130,130):0;
+ if(retarget){v.Neck[1]+=neckOffset;m=matrices(v);mouth=point(m,'Head',690,215)}
  const tx=x-scale*mouth[0];
  ctx.save();ctx.translate(tx,ty);ctx.scale(scale,scale);
- if(rive&&!retarget){
-  try{riveFrame(rive,state,seconds);ctx.drawImage(rive.canvas,0,0)}
+ // Compress briefly into the planted foot, then release on the next stride.
+ if(impact>0){ctx.translate(0,ground);ctx.scale(1,1-.025*impact);ctx.translate(0,-ground)}
+ if(rive){
+  try{riveFrame(rive,state,seconds,neckOffset);ctx.drawImage(rive.canvas,0,0)}
   catch(err){disabled=true;rive=null;paint(ctx,m)}
  }else paint(ctx,m);
- ctx.restore();return {x:tx+scale*mouth[0],y:ty+scale*mouth[1]};
+ ctx.restore();return {x:tx+scale*mouth[0],y:ty+scale*mouth[1],feet:feet.map(p=>({x:tx+scale*p[0],y:ty+scale*p[1]}))};
 }
-function drawTwin(ctx,o){
- const k=.56, v=pose(0,o.clock),m=matrices(v),ground=Math.max(...[point(m,'Near leg',425,378),point(m,'Far leg',173,346)].map(p=>p[1]));
- const tx=o.x-k*790,ty=o.floor-k*ground;
- const heads=new Set(['Neck','Head','Jaw','Eyes']);
- function shape(i,mm){const sh=data.shapes[i],[a,b,c,d,x,y]=mm[sh.node],[px,py]=data.nodes[sh.node].pivot;ctx.save();ctx.transform(a,b,c,d,x-a*px-c*py,y-b*px-d*py);ctx.fillStyle=sh.color;ctx.fill(paths[i]);ctx.restore()}
- ctx.save();ctx.translate(tx,ty);ctx.scale(k,k);
- for(let i=0;i<data.shapes.length;i++)if(!heads.has(data.shapes[i].node))shape(i,m);
- for(let h=0;h<2;h++){
-  const w=pose(0,o.clock+h*.17),active=o.active===h, u=active?o.u:0;
-  w.Neck[0]+=h?40:0;w.Neck[1]+=h?55:-85;w.Neck[2]+=h?.16:-.12;
-  w.Jaw[2]=active?.45*(1-u)-.12:o.warn?.24:-.1;
-  let mm=matrices(w),p=point(mm,'Head',690,215);
-  if(active){w.Neck[0]+=(o.targetX-tx-k*p[0])/k*u;w.Neck[1]+=(o.targets[h]-ty-k*p[1])/k*u;mm=matrices(w)}
-  for(let i=0;i<data.shapes.length;i++)if(heads.has(data.shapes[i].node))shape(i,mm);
- }
- ctx.restore();
-}
-window.DinoBossRig={draw,load,drawTwin};
+window.DinoBossRig={draw,load};
 })();

@@ -230,31 +230,32 @@
     ctx.restore();
   }
 
-  function drawBackdrop(ctx, options) {
-    var start = options.start, end = options.end, d = options.d, width = options.width;
+  function drawBackdrop(ctx, options, accept) {
+    var kind = options.kind, start = options.start, end = options.end, d = options.d, width = options.width;
     var ground = options.ground == null ? GROUND : options.ground;
     var left = Math.max(0, start - d), right = Math.min(width, end - d);
     if (left >= right) return;
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.rect(left, 0, right - left, ground); ctx.clip();
-    // Widely spaced silhouettes keep the flight corridor legible and airy.
-    for (var c = Math.floor((d - start) / 470) - 1; c <= Math.ceil((d + width - start) / 470); c++) {
-      var x = start + c * 470 + 80 + hash(c + 41) * 110 - d;
-      var base = ground - 42, size = 52 + hash(c + 77) * 35;
+    // Landmark line art sits on the local terrain, behind the obstacles.
+    for (var c = Math.floor((d - start) / 750) - 1; c <= Math.ceil((d + width - start) / 750); c++) {
+      var world = start + c * 750 + 80 + hash(c + 41) * 110;
+      var x = world - d, base = surfaceY(world, kind, start, ground) - 2;
+      var half = kind === 'swamp' ? 28 : 85;
+      if (x + half <= left || x - half >= right || (accept && !accept(x, half))) continue;
       if (options.kind === 'swamp') {
-        line(ctx, [[x - 55, base - 1], [x + 59, base - 1]], '#d9ddda', 1);
-        for (var r = 0; r < 4; r++) {
-          var rx = x - 22 + r * 14, ry = base - 23 - hash(c * 5 + r + 8) * 26;
-          line(ctx, [[rx, base], [rx + 2, ry]], '#c9d1c7', 1.2);
-          line(ctx, [[rx + 1, base - 11], [rx - 6, ry + 10]], '#c9d1c7', 1.2);
-          line(ctx, [[rx + 1, base - 16], [rx + 8, ry + 6]], '#c9d1c7', 1.2);
-          line(ctx, [[rx + 2, ry], [rx + 2, ry - 6]], '#bcc6ba', 2.6);
-        }
+        // A single lotus is one background object in the shared viewport budget.
+        var flower = base - 29 - hash(c * 5 + 8) * 18;
+        line(ctx, [[x, base], [x, flower + 9]], '#bbc9bf', 1.5);
+        line(ctx, [[x - 13, flower + 7], [x - 8, flower - 4], [x, flower + 4], [x + 8, flower - 4], [x + 13, flower + 7], [x, flower + 10], [x - 13, flower + 7]], '#b4c3b8', 1.4);
       } else {
-        line(ctx, [[x - size, base], [x - 18, base - size], [x + 2, base - size - 7],
-          [x + 20, base - size + 4], [x + size, base]], '#d3d6d8', 1.3);
-        line(ctx, [[x - 18, base - size], [x + 2, base - size + 3], [x + 20, base - size + 4]], '#d3d6d8', 1.2);
-        line(ctx, [[x + 2, base - size + 4], [x - 7, base - size * .54], [x + 10, base - size * .25]], '#e0e2e3', 1);
+        // Quảng Ninh: mine headframe, ore conveyor and dark coal piles.
+        line(ctx, [[x - 66, base], [x - 22, base - 12], [x + 6, base - 7], [x + 23, base]], '#c3c7c9', 1.4);
+        line(ctx, [[x - 29, base], [x - 29, base - 70], [x + 7, base - 70], [x + 7, base]], '#bbc0c3', 1.7);
+        line(ctx, [[x - 34, base - 70], [x - 11, base - 94], [x + 12, base - 70]], '#bbc0c3', 1.7);
+        line(ctx, [[x - 27, base - 69], [x + 5, base - 4]], '#d0d3d5', 1.2);
+        line(ctx, [[x + 7, base - 47], [x + 69, base - 16], [x + 69, base - 8], [x + 7, base - 39]], '#c5c9cb', 1.5);
+        line(ctx, [[x + 53, base - 18], [x + 53, base]], '#c5c9cb', 1.3);
       }
     }
     ctx.restore();

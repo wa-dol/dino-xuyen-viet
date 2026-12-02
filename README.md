@@ -1,5 +1,21 @@
 # Dino Xuyên Việt
 
-Game khủng long chạy vô tận lấy bối cảnh các địa danh Việt Nam.
+Game khủng long chạy vô tận qua các địa danh Việt Nam. [Chơi bản mới nhất](https://dino-xuyen-viet-game-2026.dol-aca-7030.chatgpt.site).
+
+**Phiên bản hiện tại: V33**
+
+## Cập nhật
+
+### V33 · 02/12/2026
+
+- Thêm mắt theo dõi khủng long con cho Boss 1 và cả hai đầu Boss Song Đầu; hướng nhìn chuyển mượt khi nhân vật bay lên hoặc hạ xuống.
+- Đổi vật phẩm điểm: vàng ×2, sét ×3, kim cương ×4 trong 3 giây; tỉ lệ xuất hiện lần lượt 70% / 25% / 5%.
+- Hoàn thiện Boss Song Đầu táp lần lượt; chỉnh chuyển động, khoảng cách và phần thân xuất hiện của boss.
+- Thêm vật cản bay ở ba độ cao và thiên thạch rơi chéo hoặc thẳng; điều chỉnh nhịp độ khó.
+- Thay nhà nền bằng địa danh Việt Nam; mở rộng vùng chạm mobile ra toàn màn hình, trừ nút âm thanh.
+
+## Chạy từ source
 
 Mở `dist/index.html` bằng máy chủ tĩnh để chơi. Toàn bộ asset cần thiết nằm trong `dist/`.
+
+Các bản tiếp theo sẽ được ghi ở đầu mục **Cập nhật**; lịch sử cũ giữ bên dưới.

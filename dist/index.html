@@ -33,7 +33,11 @@
 #d31 #idle-dino-stage.rive-ready #idle-dino{opacity:1}
 #d31 #idle-dino-stage.rive-ready #idle-dino-poster{visibility:hidden}
 #d31.playing #idle-dino-poster{visibility:hidden}
-#d31 #idle-hint{color:#777;font-size:11px;letter-spacing:.02em;transition:opacity .18s,visibility .18s}
+#d31 #idle-hint{position:relative;display:block;height:19px;overflow:hidden;color:#777;font-size:11px;letter-spacing:.02em;transition:opacity .18s,visibility .18s}
+#d31 #idle-hint .idle-line{position:absolute;inset:0;white-space:nowrap;opacity:0;animation:idle-copy 8s linear infinite}
+#d31 #idle-hint .idle-line:nth-child(2){animation-delay:-4s}
+@keyframes idle-copy{0%{transform:translateY(110%);opacity:0}7%{transform:translateY(0);opacity:1}42%{transform:translateY(0);opacity:1}50%,100%{transform:translateY(-110%);opacity:0}}
+@media (prefers-reduced-motion:reduce){#d31 #idle-hint .idle-line{animation:none;transform:none}#d31 #idle-hint .idle-line:first-child{opacity:1}#d31 #idle-hint .idle-line:nth-child(2){display:none}}
 #d31.playing #idle-hint{opacity:0;visibility:hidden}
 @media (pointer:coarse){html,body{touch-action:none;overscroll-behavior:none}}
 </style>
@@ -49,7 +53,7 @@ const outdoor=window.DinoOutdoor;
 const sound=window.DinoAudio||{start(){},unlock(){},reset(){},die(){},cue(){},isMuted:()=>true,setMuted(){}};
 function syncSoundButton(){const muted=sound.isMuted(),button=$('#sound-toggle');button.dataset.muted=String(muted);button.setAttribute('aria-pressed',String(!muted));button.title=muted?'Bật âm thanh':'Tắt âm thanh'}
 const C=(x,a,b)=>Math.max(a,Math.min(b,x)),L=(a,b,u)=>a+(b-a)*u,R=(a,b)=>a+Math.random()*(b-a),M=(a,b)=>(a%b+b)%b;
-const hint=matchMedia('(pointer:coarse)').matches?'Chạm':'Space';$('#idle-hint').innerHTML='<strong>Space / chạm</strong> để chơi game';
+const hint=matchMedia('(pointer:coarse)').matches?'Chạm':'Space';$('#idle-hint').innerHTML='<span class="idle-line"><strong>Space / chạm</strong> để chơi game</span><span class="idle-line">Chơi game, chờ chấm bài</span>';
 const flapHint=(hint==='Space'?'Nhấn Space':'Chạm')+' đều để bay nha!';
 const deathLines={
  common:['Anh Long, anh Long, anh Long...','Hẹo rồi hả ní?','Dậy đi bạn ei!','Đang chill thì đời bấm thoát.','Coi như khảo sát địa hình.','Ván này khởi động thôi.'],

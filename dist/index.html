@@ -111,8 +111,8 @@ const challengeRoute=[{city:4,biome:'volcano'},{city:18,biome:'cave'},{city:29,b
 function challengeAt(index){const place=challengeRoute[index%challengeRoute.length],lap=Math.floor(index/challengeRoute.length);return {start:(lap*cities.length+place.city)*1700+Math.round(R(700,950)),biome:outdoor?place.biome:'cave'}}
 const caveStyles=['ceiling','floor','staggered'];
 // Each evolution costs more than the last, including points earned from boosts.
-// Gaps: 220, 400, 780, 1400, 2400 points.
-const forms=[['T-Rex','#ff9c27','#d87a20',0],['Rồng gai','#ed7768','#c74f43',220],['Triceratops','#85bc6d','#5b924a',620],['Pterosaur','#69a9e1','#437bb8',1400],['Rồng tiến hóa','#a484d9','#7650b5',2800],['Thiên Long','#e9bc55','#ac7829',5200]],colors=['#efb92e','#54b5f6','#a37bdf'],scoreColors=['#a75c00','#147ca8','#764bb3'],itemMultipliers=[2,3,4];
+// Gaps: 500, 1500, 4000, 6000, 28000 points.
+const forms=[['T-Rex','#ff9c27','#d87a20',0],['Rồng gai','#ed7768','#c74f43',500],['Triceratops','#85bc6d','#5b924a',2000],['Pterosaur','#69a9e1','#437bb8',6000],['Rồng tiến hóa','#a484d9','#7650b5',12000],['Thiên Long','#e9bc55','#ac7829',40000]],colors=['#efb92e','#54b5f6','#a37bdf'],scoreColors=['#a75c00','#147ca8','#764bb3'],itemMultipliers=[2,3,4];
 function randomItemKind(){let roll=Math.random();return roll<.70?0:roll<.95?1:2}
 let S,t=0,last=0,bg=0,phase=0,hi=0;try{hi=+localStorage.getItem('dino17-hi')||0}catch(e){}
 let bossBiteTutorialSeen=false;try{bossBiteTutorialSeen=localStorage.getItem('dino17-boss-bite-tutorial')==='1'}catch(e){}

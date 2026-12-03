@@ -87,7 +87,12 @@ const eventLines={
 };
 // Copy has its own randomness; a quip never changes the obstacle sequence.
 let captionSeed=(Date.now()>>>0)||1,previousDeathLine='';
-function deathLine(kind){const pool=deathLines.common.concat(deathLines[kind]||deathLines.obstacle);captionSeed=(Math.imul(captionSeed,1664525)+1013904223)>>>0;let i=captionSeed%pool.length;if(pool[i]===previousDeathLine)i=(i+1)%pool.length;return previousDeathLine=pool[i]}
+function deathLine(kind){
+ const place=S.mode==='run'?cities[Math.floor(S.d/1700)%cities.length]:S.flightName.toLocaleLowerCase('vi-VN').replace(/(^|\s)\S/g,c=>c.toLocaleUpperCase('vi-VN'));
+ const situational=[`Ngủm tại ${place}.`];if(S.score>0)situational.push(`Hưởng dương ${S.score} tuổi.`);
+ const pool=deathLines.common.concat(deathLines[kind]||deathLines.obstacle,situational);
+ captionSeed=(Math.imul(captionSeed,1664525)+1013904223)>>>0;let i=captionSeed%pool.length;if(pool[i]===previousDeathLine)i=(i+1)%pool.length;return previousDeathLine=pool[i]
+}
 // Each event uses every line once per shuffled round, including across retries.
 const eventBags=new Map();
 function eventLine(kind){

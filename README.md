@@ -2,9 +2,14 @@
 
 Game khủng long chạy vô tận qua các địa danh Việt Nam. [Chơi bản mới nhất](https://dino-xuyen-viet-game-2026.dol-aca-7030.chatgpt.site).
 
-**Phiên bản hiện tại: V44**
+**Phiên bản hiện tại: V45**
 
 ## Cập nhật
+
+### V45 · 03/12/2026
+
+- Thêm câu chết ngẫu nhiên theo địa danh hiện tại, ví dụ “Ngủm tại Hà Nội”.
+- Thêm câu “Hưởng dương [điểm] tuổi”, lấy đúng điểm đạt được ở lượt chơi.
 
 ### V44 · 03/12/2026
 

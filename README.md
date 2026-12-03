@@ -2,9 +2,13 @@
 
 Game khủng long chạy vô tận qua các địa danh Việt Nam. [Chơi bản mới nhất](https://dino-xuyen-viet-game-2026.dol-aca-7030.chatgpt.site).
 
-**Phiên bản hiện tại: V33**
+**Phiên bản hiện tại: V34**
 
 ## Cập nhật
+
+### V34 · 03/12/2026
+
+- Giảm 20% kích thước khủng long chạy ở màn chờ trước khi vào game; giữ chân nhân vật ở cùng đường đất.
 
 ### V33 · 02/12/2026
 

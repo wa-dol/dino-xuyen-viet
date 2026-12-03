@@ -2,9 +2,15 @@
 
 Game khủng long chạy vô tận qua các địa danh Việt Nam. [Chơi bản mới nhất](https://dino-xuyen-viet-game-2026.dol-aca-7030.chatgpt.site).
 
-**Phiên bản hiện tại: V39**
+**Phiên bản hiện tại: V40**
 
 ## Cập nhật
+
+### V40 · 03/12/2026
+
+- Giãn nhịp giữa hai cú đớp của Boss Song Đầu thêm 0,45 giây; cảnh báo riêng cú thứ hai kéo dài 1,05 giây.
+- Thêm vật thể bay thẳng, lượn lên xuống và khóa hướng theo nhân vật trước khi lao tới.
+- Tăng dần tốc độ, tần suất; mức khó cao phối hợp tối đa ba mối nguy trong một nhịp.
 
 ### V39 · 03/12/2026
 

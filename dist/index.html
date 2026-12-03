@@ -118,7 +118,7 @@ function finishBossBiteTutorial(){if(bossBiteTutorialSeen)return;bossBiteTutoria
 function reset(){
  sound.reset();root.classList.remove('playing');
  const challenge=challengeAt(0),caveIn=challenge.start,caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length));
- S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,boost:0,multiplier:1,boostDistance:0,f:0,wing:0,used:false,glide:0,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],flightBiome:challenge.biome,indoorCount:0,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};
+ S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,boost:0,multiplier:1,boostDistance:0,f:0,wing:0,used:false,glide:0,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,flightSeen:{},sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],flightBiome:challenge.biome,indoorCount:0,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};
  setStatus('',true);$('#pickup-layer').replaceChildren();$('.score').classList.remove('boosting','score-ping');buildCave();
 }
 function isOutdoorFlight(){return S.flightBiome!=='cave'}
@@ -177,7 +177,7 @@ function burst(x,y,c,n=10){for(let i=0;i<n;i++)S.fx.push({x,y,vx:R(-4,3),vy:R(-4
 // Keep one continuous pace across city, evolution and cave boundaries.
 // Evolution adds a small target increase, applied over time instead of a step.
 function speed(){return S.pace}
-function advancePace(dt){let target=5.2+Math.min(2,S.d/10000)+S.f*.12;S.pace=Math.min(target,S.pace+.003*dt)}
+function advancePace(dt){let target=5.2+Math.min(3.1,S.d/8500)+S.f*.12;S.pace=Math.min(target,S.pace+.003*dt)}
 function input(mobileTap=false){
 if(S.state==='dying')return;
 if(S.state==='over')reset();
@@ -210,10 +210,11 @@ function deathUpdate(dt,sec){S.death+=sec;if(S.death>.14)for(let b of S.bones){i
 const shapes=['M0 0L4 -17L18 -29L31 -17L36 0Z','M0 -35H30L25 0H5ZM-2 -40H32V-35H-2Z','M10 0V-47Q10 -56 18 -56Q27 -56 27 -47V-25H33V-38Q39 -43 39 -34V-17L27 -12V0Z','M0 -4L19 -25L39 -4Q20 5 0 -4Z','M0 -12Q12 -25 26 -16L43 -26L38 -10L52 0L25 -6L10 0Z'],dims=[[36,29],[30,40],[39,56],[39,25],[52,26]];
 function difficulty(){return S.score<150?0:S.score<400?1:S.score<750?2:S.score<1200?3:S.score<2400?4:5}
 const flyingHeights=[36,125,205];
-function obs(pos,k=Math.floor(R(0,4)),air=false,motion=null){
- let height=motion==='flying'?flyingHeights[Math.floor(R(0,flyingHeights.length))]:0;
- S.obs.push({pos,k,air,motion,height,rate:motion==='flying'?1+(difficulty()>=3?.12:0)+(difficulty()>=4?.08:0):1,angle:0,bob:0,passed:false})
+function obs(pos,k=Math.floor(R(0,4)),air=false,motion=null,flightPath='straight',fixedHeight=null){
+ let height=motion==='flying'?(fixedHeight??flyingHeights[Math.floor(R(0,flyingHeights.length))]):0;
+ S.obs.push({pos,k,air,motion,flightPath,height,baseHeight:height,targetHeight:height,locked:false,rate:motion==='flying'?1+(difficulty()>=3?.12:0)+(difficulty()>=4?.08:0)+(difficulty()>=5?.12:0):1,angle:0,bob:R(0,Math.PI*2),passed:false})
 }
+function nextFlightPath(tier){let paths=tier>=3?['straight','zigzag','aim']:['straight','zigzag'];let path=paths.find(p=>!S.flightSeen[p])??paths[Math.floor(R(0,paths.length))];S.flightSeen[path]=true;return path}
 function item(pos,k,high=false,z=null){S.items.push({pos,k,z:z??(high?145:38),high,used:false})}
 function meteor(pos,depth=G){S.rocks.push({pos,depth,path:Math.random()<.5?'diagonal':'vertical',rate:1+(difficulty()>=3?.12:0)+(difficulty()>=4?.08:0),hit:false})}
 // Two readable beats, one challenge, then a reward and recovery beat.
@@ -224,27 +225,33 @@ if(S.boss||a>=limit){S.cursor+=500;return}
 let beat=S.waveIndex%4,early=S.waveIndex<3,last=a;
 let type=early?S.waveIndex:beat===3?9:beat===2?(tier>=4&&Math.random()<.38?7:tier>=2?6:tier?3:2):
  (beat===0?[0,1,2,4][Math.floor(R(0,tier>=2?4:3))]:[0,1,3,5,8][Math.floor(R(0,tier>=3?5:tier>=2?4:3))]);
-let put=(pos,k,air=false,motion=null)=>{if(pos<limit-140){obs(pos,k,air,motion);last=Math.max(last,pos+52)}};
+if(!early&&beat!==3){if(tier>=5&&beat===2&&Math.random()<.5)type=11;else if(tier>=4&&beat===1&&Math.random()<.45)type=10;else if(tier>=2&&beat!==2&&Math.random()<.34)type=4}
+let put=(pos,k,air=false,motion=null,path='straight',height=null)=>{if(pos<limit-140){obs(pos,k,air,motion,path,height);last=Math.max(last,pos+52)}};
 if(type===0){item(a,0);put(a+v*30,0)}
 else if(type===1){item(a,randomItemKind(),false);put(a+v*30,0,false,S.d>=1700?'rolling':null)}
 else if(type===2){if(a+v*35<limit-140){meteor(a+v*35);last=a+v*35}}
 else if(type===3){put(a,0);if(a+v*65<limit-140){meteor(a+v*65);last=a+v*65}}
-else if(type===4){put(a,0,true,'flying')}
+else if(type===4){put(a,0,true,'flying',nextFlightPath(tier))}
 else if(type===5){put(a,0,false,'rolling');put(a+v*80,0,true,'flying')}
 else if(type===6||type===7){let first=a+v*32,second=first+v*(type===7?27:52);
  if(first<limit-140){meteor(first);last=first}
  if(second<limit-140){meteor(second);last=second}
 }else if(type===8){item(a,randomItemKind(),true);put(a+v*(90+S.f*8),0,true,'flying')}
+else if(type===10){put(a,0,true,'flying',S.flightSeen.zigzag?'zigzag':'straight');put(a+v*68,0,false,'rolling')}
+else if(type===11){put(a,0,false,'rolling');put(a,0,true,'flying','straight',205);if(a+v*76<limit-140){meteor(a+v*76);last=a+v*76}}
 else{item(a,randomItemKind());item(a+v*27,randomItemKind());last=a+v*27}
-S.cursor=last+W+(early?220:beat===2?250:beat===3?180:tier>=4?75:150);
+S.cursor=last+W+(early?220:beat===3?180:tier>=5?55:beat===2?250:tier>=4?75:150);
 S.waveIndex++;
 }
-function obstacleXY(a){return {x:a.pos-S.d,y:a.motion==='flying'?G-(a.height||125)+Math.sin(a.bob)*5:G}}
+function obstacleXY(a){return {x:a.pos-S.d,y:a.motion==='flying'?G-a.height:G}}
 function drawObstacle(a){
 let {x,y}=obstacleXY(a);if(x<-80||x>W+80)return;
 if(a.motion==='rolling'||a.motion==='flying'){
   let flying=a.motion==='flying',r=flying?17:21,cx=x+21,cy=flying?y:y-r;
-  if(flying){g.save();g.setLineDash([5,7]);line(cx+25,cy+3,cx+55,cy+3,'#b7babd',1.5);g.restore()}
+  if(flying){g.save();g.setLineDash([5,7]);
+   if(a.flightPath==='zigzag'){for(let i=0;i<3;i++)line(cx+25+i*14,cy+Math.sin(a.bob-i*.8)*8,cx+39+i*14,cy+Math.sin(a.bob-(i+1)*.8)*8,'#b7babd',1.5)}
+   else if(a.flightPath==='aim'&&a.locked){g.globalAlpha=.65;line(cx-25,cy+3,S.x+18,G-a.targetHeight,'#9da2a6',1.5)}
+   else line(cx+25,cy+3,cx+55,cy+3,'#b7babd',1.5);g.restore()}
   else{line(x-13,G-3,x-3,G-3,'#c4c8ca',1.5)}
   at(cx,cy,1,()=>{g.rotate(a.angle);p('M-21 -7L-13 -20L4 -19L19 -9L21 9L9 20L-10 18L-21 6Z','#85898e');p('M-13 -20L4 -19L19 -9L5 -7Z','#a4a8ab');p('M-21 6L-6 5L9 20L-10 18Z','#73787c')});return;
 }
@@ -261,9 +268,9 @@ else if(b.state==='warn'&&b.timer<=0){finishBossBiteTutorial();b.state='strike';
 else if(b.state==='strike'){let old=b.u;b.u=1-Math.pow(C(b.timer/.28,0,1),2);b.jaw=1-b.u;for(let i=0;i<=12&&!b.checked;i++){let u=L(old,b.u,i/12);if(hit(L(b.x,b.tx,u),L(b.y,b.ty,u),24)){die('Bị táp mất rồi!','boss');return}}if(b.timer<=0){b.state='recover';b.timer=.65;S.bonus+=10;sayEvent('bossMiss',' +10',2,'reward')}}
 else if(b.state==='recover'){b.u=C(b.timer/.65,0,1);if(b.timer<=0){b.u=0;b.index++;if(b.index>=b.count){bossLeave(b);S.bonus+=50;sayEvent('bossEscape',' +50',2,'reward')}else{b.state='chase';b.timer=1.8}}}
 else if(b.state==='leave'&&b.x<-220){S.boss=null;S.bossAt=S.d+6500;S.cursor=S.d+1000}}
-// Each head gets its own shorter warning. Stretch the Rive delay before the
-// second bite so its targeting mark stays visible long enough to react.
-const boss2Timing={warn1:.75,bite1:.95,warn2:1.55,bite2:1.75,end:2.45};
+// Give a full jump-and-landing window between bites. The second head keeps
+// its own warning while the approved Rive delay stretches to this timing.
+const boss2Timing={warn1:.75,bite1:.95,warn2:2,bite2:2.2,end:2.9};
 function boss2AnimationTime(elapsed){
  const k=boss2Timing;
  if(elapsed<k.warn1)return elapsed/k.warn1*.9;
@@ -515,7 +522,12 @@ if(isOutdoorFlight()&&flightMode&&S.y>maxY&&S.vy>0)S.vy=0;
 S.y=C(S.y,0,maxY);if(!S.y){S.vy=0;S.used=false}S.wing=L(S.wing,flightMode||S.glide>0?1:0,dt*.18);
 if(S.state==='run'){if(S.mode==='run')while(S.cursor<S.d+1000)plan();if(S.mode==='run'||S.mode==='entry'||S.mode==='fly')bossUpdate(dt,sec);
 for(let a of S.items){let x=a.pos-S.d;if(!a.used&&Math.abs(x-S.x-10)<45&&(S.mode==='fly'||!a.high||S.used)&&a.z+17>=S.y&&a.z-17<=S.y+(S.mode==='fly'?57:80)){a.used=true;S.boost=3;S.color=a.k;S.multiplier=itemMultipliers[a.k];S.combo++;sound.cue(a.k===0?'coin':'powerup',{combo:S.combo,kind:a.k});flyItemToScore(x,G-a.z+Math.sin(t*3+a.pos)*3,a.k);say(`×${S.multiplier} điểm trong 3 giây!`,2,'event')}}
-for(let a of S.obs){if(a.motion){a.pos-=dt*(a.motion==='rolling'?.65:.4+speed()*(a.rate-1));a.angle+=(a.motion==='rolling'?.05:-.035)*dt;a.bob+=dt*.08*(a.rate||1)}let {x,y}=obstacleXY(a),moving=!!a.motion,[w,z]=moving?[42,42]:dims[a.k],h=a.air?105:0;if(moving?hit(x+21,a.motion==='flying'?y:y-21,a.motion==='flying'?16:19):x<S.x+30&&x+w>S.x-15&&S.y<z+h-4&&S.y+69>h+4)die('Vướng chướng ngại rồi!');if(!a.passed&&x+w<S.x-20)a.passed=true}
+for(let a of S.obs){if(a.motion){a.pos-=dt*(a.motion==='rolling'?.65:.4+speed()*(a.rate-1));a.angle+=(a.motion==='rolling'?.05:-.035)*dt;a.bob+=dt*(a.flightPath==='zigzag'?.11:.08)*(a.rate||1);
+ if(a.motion==='flying'){
+  if(a.flightPath==='zigzag')a.height=C(a.baseHeight+Math.sin(a.bob)*34,36,205);
+  else if(a.flightPath==='aim'){let approach=a.pos-S.d-S.x;if(!a.locked&&approach<430&&approach>175){a.targetHeight=C(S.y+38,40,205);a.locked=true}if(a.locked)a.height=L(a.height,a.targetHeight,Math.min(.065*dt,1))}
+  else a.height=a.baseHeight+Math.sin(a.bob)*5
+ }}let {x,y}=obstacleXY(a),moving=!!a.motion,[w,z]=moving?[42,42]:dims[a.k],h=a.air?105:0;if(moving?hit(x+21,a.motion==='flying'?y:y-21,a.motion==='flying'?16:19):x<S.x+30&&x+w>S.x-15&&S.y<z+h-4&&S.y+69>h+4)die('Vướng chướng ngại rồi!');if(!a.passed&&x+w<S.x-20)a.passed=true}
 if(S.mode==='fly')for(let a of S.gates){let x=a.pos-S.d,top=G-S.y-57,bottom=G-S.y-4;
  if(isOutdoorFlight()){
   if(outdoor.hitsGate(a,{left:S.x-13,right:S.x+30,top,bottom},S.d))die('Vướng vật cản rồi!',S.flightBiome);

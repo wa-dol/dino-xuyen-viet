@@ -66,7 +66,7 @@ const C=(x,a,b)=>Math.max(a,Math.min(b,x)),L=(a,b,u)=>a+(b-a)*u,R=(a,b)=>a+Math.
 const hint=matchMedia('(pointer:coarse)').matches?'Chạm':'Space';$('#idle-hint').innerHTML='<span class="idle-line"><strong>Space / chạm</strong> để chơi game</span><span class="idle-line">Chơi game, chờ chấm bài</span>';
 const flapHint=(hint==='Space'?'Nhấn Space':'Chạm')+' đều để bay nha!';
 const deathLines={
- common:['Anh Long, anh Long, anh Long...','Hẹo rồi hả ní?','Dậy đi bạn ei!','Đang chill thì đời bấm thoát.','Coi như khảo sát địa hình.','Ván này khởi động thôi.'],
+ common:['Anh Long, anh Long, anh Long...','Hẹo rồi hả ní?','Dậy đi bạn ei!','Đang chill thì đời bấm thoát.','Coi như khảo sát địa hình.','Ván này khởi động thôi.','Đăng xuất khỏi server.','Trùng sinh tôi dean cuồn chạy.','Chạy đi hẹo chi.'],
  obstacle:['Đá đứng yên, mình tự tới.','Vấp nhẹ, quê nguyên ván.','Cú nhảy đẹp, điểm đáp hơi căng.','Né bằng niềm tin hơi khó.','Va nhẹ, hẹo thiệt.'],
  meteor:['Thiên thạch rơi trúng, tiệt chủng luôn.','Trời ơi, gọi vậy thôi mà!','Trời gửi quà hơi nặng tay.','Xin vía ngôi sao, nhận luôn đá.','Vũ trụ phản hồi hơi bị nặng.'],
  boss:['Anh Long vừa lên thực đơn.','Chưa kịp chào, đã thành món chính.','Chạy vì đam mê, dừng vì hàm.','Anh lớn xin một miếng.'],
@@ -79,11 +79,11 @@ const eventLines={
  bossMiss:['Hụt rồi! Lêu lêu!','Đớp toàn gió, no chưa boss?','Hàm to thế mà vẫn hụt!','Xin lỗi, món này biết né!'],
  bossEscape:['Cắt đuôi, quá mượt!','Thoát rồi, xin phép thở cái!','Tạm biệt, hẹn ngày không gặp!','Boss mất dấu, Long mất hơi!'],
  enter_cave:['Vào hang, cánh lên ca!','Hang tới, chân nghỉ phép!','Trong hang, bật chế độ dơi!','Hang sâu, Long cứ ngầu!'],
- enter_swamp:['Đồng Sen đẹp, bùn hơi lì!','Sen mời chơi, bùn mời ở!','Đồng Sen tới, chân né bùn!','Sen không đỡ Long đâu nha!'],
- enter_volcano:['Lò Than tới, chân xin nghỉ!','Than nóng, Long đừng chill!','Kèo này hơi nóng rồi!','Lò Than mở, Long né bếp!'],
+ enter_swamp:['Đầm lầy đẹp, bùn hơi lì!','Cảnh mời chơi, bùn mời ở!','Đầm tới, chân né bùn!','Bùn không đỡ Long đâu nha!'],
+ enter_volcano:['Vùng nóng tới, chân xin nghỉ!','Than nóng, Long đừng chill!','Kèo này hơi nóng rồi!','Khe lửa mở, Long né bếp!'],
  exit_cave:['Ra hang, thấy đời sáng hẳn!','Ra hang rồi, chân lên ca!','Thoát hang, xin chút nắng!','Qua hang, cánh nghỉ phép!'],
- exit_swamp:['Qua Đồng Sen, vẫn khô ráo!','Qua sen, chưa hóa cá!','Sen đẹp, bùn xin kiếu!','Qua Đồng Sen, chưa kịp lặn!'],
- exit_volcano:['Thoát lò than, còn nguyên!','Ra lò rồi, chưa chín nha!','Đầu bếp vừa mất một món!','Qua lò than, né kèo nướng!']
+ exit_swamp:['Qua đầm lầy, vẫn khô ráo!','Qua bùn, chưa hóa cá!','Bùn đẹp, Long xin kiếu!','Qua đầm rồi, chưa kịp lặn!'],
+ exit_volcano:['Thoát vùng nóng, còn nguyên!','Ra khe lửa, chưa chín nha!','Đầu bếp vừa mất một món!','Qua vùng nóng, né kèo nướng!']
 };
 // Copy has its own randomness; a quip never changes the obstacle sequence.
 let captionSeed=(Date.now()>>>0)||1,previousDeathLine='';
@@ -108,7 +108,12 @@ function eventLine(kind){
 
 const cities='Hà Nội|Bắc Ninh|Hưng Yên|Hải Phòng|Quảng Ninh|Lạng Sơn|Cao Bằng|Tuyên Quang|Lào Cai|Lai Châu|Điện Biên|Sơn La|Thái Nguyên|Phú Thọ|Ninh Bình|Thanh Hóa|Nghệ An|Hà Tĩnh|Quảng Trị|Huế|Đà Nẵng|Quảng Ngãi|Gia Lai|Đắk Lắk|Khánh Hòa|Lâm Đồng|Đồng Nai|Tây Ninh|TP. Hồ Chí Minh|Đồng Tháp|Vĩnh Long|Cần Thơ|An Giang|Cà Mau'.split('|');
 const challengeRoute=[{city:4,biome:'volcano'},{city:18,biome:'cave'},{city:29,biome:'swamp'}];
-function challengeAt(index){const place=challengeRoute[index%challengeRoute.length],lap=Math.floor(index/challengeRoute.length);return {start:(lap*cities.length+place.city)*1700+Math.round(R(700,950)),biome:outdoor?place.biome:'cave'}}
+const challengeNames={
+ volcano:['LÒ THAN QUẢNG NINH','HẺM TRO NÓNG','KHE LỬA NGẦM','VỰC ĐÁ NÓNG'],
+ cave:['HANG SƠN ĐOÒNG','HANG THẠCH NHŨ','HANG GIÓ NGẦM','HANG ĐÁ VỌNG'],
+ swamp:['ĐỒNG SEN THÁP MƯỜI','ĐẦM SƯƠNG MÙ','BÃI LẦY RỄ ĐỎ','ĐỒNG BÙN XANH']
+};
+function challengeAt(index){const place=challengeRoute[index%challengeRoute.length],lap=Math.floor(index/challengeRoute.length),biome=outdoor?place.biome:'cave',visit=outdoor?lap:index;return {start:(lap*cities.length+place.city)*1700+Math.round(R(700,950)),biome,title:challengeNames[biome][visit%challengeNames[biome].length]}}
 const caveStyles=['ceiling','floor','staggered'];
 // Each evolution costs more than the last, including points earned from boosts.
 // Gaps: 500, 1500, 4000, 6000, 28000 points.
@@ -120,11 +125,11 @@ function finishBossBiteTutorial(){if(bossBiteTutorialSeen)return;bossBiteTutoria
 function reset(){
  sound.reset();root.classList.remove('playing');
  const challenge=challengeAt(0),caveIn=challenge.start,caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length));
- S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,boost:0,multiplier:1,boostDistance:0,f:0,wing:0,used:false,glide:0,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,flightSeen:{},sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],flightBiome:challenge.biome,indoorCount:0,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};
+ S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,boost:0,multiplier:1,boostDistance:0,f:0,wing:0,used:false,glide:0,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,flightSeen:{},sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],flightBiome:challenge.biome,flightName:challenge.title,indoorCount:0,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};
  setStatus('',true);$('#pickup-layer').replaceChildren();$('.score').classList.remove('boosting','score-ping');buildCave();
 }
 function isOutdoorFlight(){return S.flightBiome!=='cave'}
-function flightTitle(){return S.flightBiome==='swamp'?'ĐỒNG SEN THÁP MƯỜI':S.flightBiome==='volcano'?'LÒ THAN QUẢNG NINH':'HANG SƠN ĐOÒNG'}
+function flightTitle(){return S.flightName}
 function flightView(){return {kind:S.flightBiome,start:S.caveIn,end:S.caveOut,d:S.d,time:t,width:W,ground:G}}
 function outdoorFloorAt(world){return outdoor.surfaceY(world,S.flightBiome,S.caveIn,G)}
 function finishFlightSection(){
@@ -133,6 +138,7 @@ function finishFlightSection(){
  S.caveCount++;S.bonus+=50;
  const next=challengeAt(S.caveCount);S.caveIn=next.start;S.caveOut=S.caveIn+Math.round(R(7100,7600));
  S.flightBiome=next.biome;
+ S.flightName=next.title;
  S.caveStyle=caveStyles[(S.caveVariant+S.indoorCount)%caveStyles.length];
  S.caves.push({start:S.caveIn,end:S.caveOut});S.gates=[];S.items=S.items.filter(a=>a.pos>S.d);
  S.cursor=S.d+950;S.bossAt=S.d+Math.round(R(3300,3900));buildCave();

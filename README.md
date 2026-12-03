@@ -2,9 +2,14 @@
 
 Game khủng long chạy vô tận qua các địa danh Việt Nam. [Chơi bản mới nhất](https://dino-xuyen-viet-game-2026.dol-aca-7030.chatgpt.site).
 
-**Phiên bản hiện tại: V42**
+**Phiên bản hiện tại: V43**
 
 ## Cập nhật
+
+### V43 · 03/12/2026
+
+- Thêm câu chết ngẫu nhiên: “Đăng xuất khỏi server”, “Trùng sinh tôi dean cuồn chạy”, “Chạy đi hẹo chi”.
+- Luân phiên tên riêng cho hang, đầm lầy và vùng nóng ở mỗi lượt gặp lại; chỉnh câu thoại vào/ra khu vực cho phù hợp.
 
 ### V42 · 03/12/2026
 

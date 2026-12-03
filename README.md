@@ -2,9 +2,15 @@
 
 Game khủng long chạy vô tận qua các địa danh Việt Nam. [Chơi bản mới nhất](https://dino-xuyen-viet-game-2026.dol-aca-7030.chatgpt.site).
 
-**Phiên bản hiện tại: V40**
+**Phiên bản hiện tại: V41**
 
 ## Cập nhật
+
+### V41 · 03/12/2026
+
+- Giãn mốc biến hình theo điểm: 220 → 620 → 1.400 → 2.800 → 5.200; khoảng điểm cần đạt tăng dần qua mỗi dạng.
+- Điểm từ vàng ×2, sét ×3 và kim cương ×4 vẫn tính vào tiến trình; bỏ điều kiện ẩn nhặt 10 vật phẩm ở dạng cuối.
+- Chuyển từng dạng theo thứ tự để tránh bỏ qua hiệu ứng biến hình khi điểm tăng nhanh.
 
 ### V40 · 03/12/2026
 

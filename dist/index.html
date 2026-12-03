@@ -110,7 +110,9 @@ const cities='Hà Nội|Bắc Ninh|Hưng Yên|Hải Phòng|Quảng Ninh|Lạng S
 const challengeRoute=[{city:4,biome:'volcano'},{city:18,biome:'cave'},{city:29,biome:'swamp'}];
 function challengeAt(index){const place=challengeRoute[index%challengeRoute.length],lap=Math.floor(index/challengeRoute.length);return {start:(lap*cities.length+place.city)*1700+Math.round(R(700,950)),biome:outdoor?place.biome:'cave'}}
 const caveStyles=['ceiling','floor','staggered'];
-const forms=[['T-Rex','#ff9c27','#d87a20',0],['Rồng gai','#ed7768','#c74f43',150],['Triceratops','#85bc6d','#5b924a',400],['Pterosaur','#69a9e1','#437bb8',750],['Rồng tiến hóa','#a484d9','#7650b5',1200],['Thiên Long','#e9bc55','#ac7829',2400]],colors=['#efb92e','#54b5f6','#a37bdf'],scoreColors=['#a75c00','#147ca8','#764bb3'],itemMultipliers=[2,3,4];
+// Each evolution costs more than the last, including points earned from boosts.
+// Gaps: 220, 400, 780, 1400, 2400 points.
+const forms=[['T-Rex','#ff9c27','#d87a20',0],['Rồng gai','#ed7768','#c74f43',220],['Triceratops','#85bc6d','#5b924a',620],['Pterosaur','#69a9e1','#437bb8',1400],['Rồng tiến hóa','#a484d9','#7650b5',2800],['Thiên Long','#e9bc55','#ac7829',5200]],colors=['#efb92e','#54b5f6','#a37bdf'],scoreColors=['#a75c00','#147ca8','#764bb3'],itemMultipliers=[2,3,4];
 function randomItemKind(){let roll=Math.random();return roll<.70?0:roll<.95?1:2}
 let S,t=0,last=0,bg=0,phase=0,hi=0;try{hi=+localStorage.getItem('dino17-hi')||0}catch(e){}
 let bossBiteTutorialSeen=false;try{bossBiteTutorialSeen=localStorage.getItem('dino17-boss-bite-tutorial')==='1'}catch(e){}
@@ -534,7 +536,7 @@ if(S.mode==='fly')for(let a of S.gates){let x=a.pos-S.d,top=G-S.y-57,bottom=G-S.
  }else if(x<S.x+30&&x+a.width>S.x-13&&((a.topTip!==null&&top<a.topTip)||(a.bottomTip!==null&&bottom>a.bottomTip)))die('Vướng thạch nhũ rồi!','fly');
  if(!a.passed&&x+a.width<S.x-20){a.passed=true;S.bonus+=5}
 }
-let f=S.f;for(let i=1;i<5;i++)if(S.score>=forms[i][3])S.f=i;if(S.score>=2400&&S.combo>=10)S.f=5;if(f!==S.f){sound.cue('evolve');burst(S.x,G-S.y-40,forms[S.f][1],20)}if(S.glide>0&&Math.random()<.25*dt)burst(S.x-30,G-S.y-20,forms[S.f][1],1)
+let f=S.f;if(f<forms.length-1&&S.score>=forms[f+1][3])S.f=f+1;if(f!==S.f){sound.cue('evolve');burst(S.x,G-S.y-40,forms[S.f][1],20)}if(S.glide>0&&Math.random()<.25*dt)burst(S.x-30,G-S.y-20,forms[S.f][1],1)
 }}
 let m=Math.floor(S.d/1700)%34;g.fillStyle='#fff';g.fillRect(0,0,W,340);scenery();line(0,G,W,G,'#999');
 caveTerrain();for(let a of S.gates)gate(a);

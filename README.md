@@ -2,9 +2,13 @@
 
 Game khủng long chạy vô tận qua các địa danh Việt Nam. [Chơi bản mới nhất](https://dino-xuyen-viet-game-2026.dol-aca-7030.chatgpt.site).
 
-**Phiên bản hiện tại: V36**
+**Phiên bản hiện tại: V37**
 
 ## Cập nhật
+
+### V37 · 03/12/2026
+
+- Thêm hiệu ứng vàng, sét và kim cương bay cong về cụm điểm góc phải trên khi nhặt; vật phẩm thu nhỏ dần và điểm nảy nhẹ khi nhận.
 
 ### V36 · 03/12/2026
 

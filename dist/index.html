@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dino Xuyên Việt V32</title><style>html,body{margin:0;background:#fff}body{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center}#d31{max-width:100%;margin:auto}</style></head><body>
-<div id="d31" tabindex="0"><header><div class="hud-location"><strong id="city"></strong><button id="sound-toggle" type="button" aria-label="Âm thanh" aria-pressed="true" title="Tắt âm thanh"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><g class="sound-on"><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/></g><path class="sound-off" d="m16 9 5 6m0-6-5 6"/></svg></button></div><div class="score"><small id="hi"></small><b id="score"></b></div></header><div id="playfield"><canvas width="925" height="340"></canvas><div id="idle"><div id="idle-dino-stage" role="img" aria-label="Khủng long cam cầm bút xanh đang chạy"><img id="idle-dino-poster" src="runner-pencil.png" alt=""><canvas id="idle-dino" width="720" height="720" aria-hidden="true"></canvas></div></div></div><div id="game-caption"><div id="status"></div><span id="idle-hint"></span></div></div>
+<div id="d31" tabindex="0"><header><div class="hud-location"><strong id="city"></strong><button id="sound-toggle" type="button" aria-label="Âm thanh" aria-pressed="true" title="Tắt âm thanh"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><g class="sound-on"><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/></g><path class="sound-off" d="m16 9 5 6m0-6-5 6"/></svg></button></div><div class="score"><small id="hi"></small><b id="score"></b></div></header><div id="playfield"><canvas width="925" height="340"></canvas><div id="idle"><div id="idle-dino-stage" role="img" aria-label="Khủng long cam cầm bút xanh đang chạy"><img id="idle-dino-poster" src="runner-pencil.png" alt=""><canvas id="idle-dino" width="720" height="720" aria-hidden="true"></canvas></div></div></div><div id="game-caption"><div id="status"></div><span id="idle-hint"></span></div><div id="pickup-layer" aria-hidden="true"></div></div>
 <style>
 #d31{position:relative;width:100%;max-width:600px;margin:auto;background:#fff;color:#555;font:14px system-ui;outline:none;touch-action:none;user-select:none;overflow:hidden}
 #d31 #playfield{position:relative;aspect-ratio:30/11;max-height:220px;overflow:hidden}
@@ -18,6 +18,11 @@
 #d31 .score.boosting small,#d31 .score.boosting b{color:var(--boost-score-color)}
 #d31 .score.boosting small{font-size:11px;font-weight:750}
 #d31 .score.boosting b{font-weight:800}
+#d31 .score.score-ping b{animation:score-ping .3s ease-out}
+@keyframes score-ping{50%{transform:scale(1.12)}to{transform:scale(1)}}
+#d31 #pickup-layer{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#d31 .pickup-fly{position:absolute;width:30px;height:30px;will-change:left,top,transform,opacity;filter:drop-shadow(0 2px 4px #0002)}
+#d31 .pickup-fly svg{display:block;width:100%;height:100%}
 #d31 small{display:block;color:#999;font-size:10px}
 #d31 b{display:block;font-size:16px;line-height:1.2}
 #d31 #game-caption{display:grid;min-height:19px;padding:12px 16px 0;pointer-events:none}
@@ -112,7 +117,7 @@ function reset(){
  sound.reset();root.classList.remove('playing');
  const challenge=challengeAt(0),caveIn=challenge.start,caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length));
  S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,boost:0,multiplier:1,boostDistance:0,f:0,wing:0,used:false,glide:0,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],flightBiome:challenge.biome,indoorCount:0,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};
- setStatus('',true);$('.score').classList.remove('boosting');buildCave();
+ setStatus('',true);$('#pickup-layer').replaceChildren();$('.score').classList.remove('boosting','score-ping');buildCave();
 }
 function isOutdoorFlight(){return S.flightBiome!=='cave'}
 function flightTitle(){return S.flightBiome==='swamp'?'ĐỒNG SEN THÁP MƯỜI':S.flightBiome==='volcano'?'LÒ THAN QUẢNG NINH':'HANG SƠN ĐOÒNG'}
@@ -415,6 +420,23 @@ function gate(a){if(isOutdoorFlight()){outdoor.drawGate(g,a,flightView());return
  if(a.bottomTip!==null){let y=a.bottomTip;p(`M0 ${G}H${w}V${y+39}L${w*.77} ${y+20}L${w*.43} ${y}L${w*.18} ${y+22}L0 ${y+42}Z`,'#73777b');p(`M0 ${G}H${w*.2}L${w*.43} ${y}L${w*.18} ${y+22}L0 ${y+42}Z`,'#62676c');line(w*.43,y+15,w*.5,y+40,'#555a5f',1.3)}
 })}
 function drawItem(a){let x=a.pos-S.d;if(x<-50||x>W+50)return;at(x,G-a.z+Math.sin(t*3+a.pos)*3,1,()=>{if(a.k===0){e(0,0,13,13,'#d89c20');e(0,0,10,10,colors[0]);e(0,0,6,6,'#ffe29a')}else if(a.k===1)p('M0 -18L-13 3H-1L-6 19L15 -8H4L9 -18Z',colors[1]);else p('M0 -19L15 -3L10 13L0 20L-10 13L-15 -3Z',colors[2])})}
+const pickupIcons=[
+ '<circle cx="20" cy="20" r="15" fill="#d89c20"/><circle cx="20" cy="20" r="12" fill="#efb92e"/><circle cx="20" cy="20" r="7" fill="#ffe29a"/>',
+ '<path d="M21 2 7 23h13l-5 16L35 13H24l5-11Z" fill="#54b5f6"/>',
+ '<path d="M20 2 37 18 32 33 20 39 8 33 3 18Z" fill="#a37bdf"/>'
+];
+function flyItemToScore(x,y,k){
+ const layer=$('#pickup-layer'),canvas=$('#playfield canvas').getBoundingClientRect(),rootRect=root.getBoundingClientRect(),scoreRect=$('#score').getBoundingClientRect();
+ const sx=canvas.left-rootRect.left+x/W*canvas.width,sy=canvas.top-rootRect.top+y/340*canvas.height;
+ const ex=scoreRect.left-rootRect.left+scoreRect.width/2,ey=scoreRect.top-rootRect.top+scoreRect.height/2;
+ const cx=sx+(ex-sx)*.34,cy=Math.min(sy,ey)-Math.min(75,Math.abs(sy-ey)*.34+24),duration=680;
+ const icon=document.createElement('div');icon.className='pickup-fly';icon.innerHTML=`<svg viewBox="0 0 40 40" aria-hidden="true">${pickupIcons[k]}</svg>`;layer.append(icon);
+ const start=performance.now();function step(now){if(!icon.isConnected)return;const u=C((now-start)/duration,0,1),v=1-u;
+  icon.style.left=`${v*v*sx+2*v*u*cx+u*u*ex}px`;icon.style.top=`${v*v*sy+2*v*u*cy+u*u*ey}px`;
+  icon.style.transform=`translate(-50%,-50%) scale(${1-.67*u})`;icon.style.opacity=String(u<.8?1:(1-u)/.2);
+  if(u<1)requestAnimationFrame(step);else{icon.remove();const score=$('.score');score.classList.remove('score-ping');void score.offsetWidth;score.classList.add('score-ping')}
+ }requestAnimationFrame(step);
+}
 function rockDraw(a,update){
  let x=a.pos-S.d,q=(x-S.x)*(a.rate||1)/(speed()*60),y=a.depth,vertical=a.path==='vertical',offset=vertical?0:260;
  if(q>2||q<-.8)return;
@@ -488,7 +510,7 @@ let flightMode=['entry','fly','exit'].includes(S.mode),maxY=flightMode?(isOutdoo
 if(isOutdoorFlight()&&flightMode&&S.y>maxY&&S.vy>0)S.vy=0;
 S.y=C(S.y,0,maxY);if(!S.y){S.vy=0;S.used=false}S.wing=L(S.wing,flightMode||S.glide>0?1:0,dt*.18);
 if(S.state==='run'){if(S.mode==='run')while(S.cursor<S.d+1000)plan();if(S.mode==='run'||S.mode==='entry'||S.mode==='fly')bossUpdate(dt,sec);
-for(let a of S.items){let x=a.pos-S.d;if(!a.used&&Math.abs(x-S.x-10)<45&&(S.mode==='fly'||!a.high||S.used)&&a.z+17>=S.y&&a.z-17<=S.y+(S.mode==='fly'?57:80)){a.used=true;S.boost=3;S.color=a.k;S.multiplier=itemMultipliers[a.k];S.combo++;sound.cue(a.k===0?'coin':'powerup',{combo:S.combo,kind:a.k});burst(x,G-a.z,colors[a.k]);say(`×${S.multiplier} điểm trong 3 giây!`,2,'event')}}
+for(let a of S.items){let x=a.pos-S.d;if(!a.used&&Math.abs(x-S.x-10)<45&&(S.mode==='fly'||!a.high||S.used)&&a.z+17>=S.y&&a.z-17<=S.y+(S.mode==='fly'?57:80)){a.used=true;S.boost=3;S.color=a.k;S.multiplier=itemMultipliers[a.k];S.combo++;sound.cue(a.k===0?'coin':'powerup',{combo:S.combo,kind:a.k});burst(x,G-a.z,colors[a.k]);flyItemToScore(x,G-a.z+Math.sin(t*3+a.pos)*3,a.k);say(`×${S.multiplier} điểm trong 3 giây!`,2,'event')}}
 for(let a of S.obs){if(a.motion){a.pos-=dt*(a.motion==='rolling'?.65:.4+speed()*(a.rate-1));a.angle+=(a.motion==='rolling'?.05:-.035)*dt;a.bob+=dt*.08*(a.rate||1)}let {x,y}=obstacleXY(a),moving=!!a.motion,[w,z]=moving?[42,42]:dims[a.k],h=a.air?105:0;if(moving?hit(x+21,a.motion==='flying'?y:y-21,a.motion==='flying'?16:19):x<S.x+30&&x+w>S.x-15&&S.y<z+h-4&&S.y+69>h+4)die('Vướng chướng ngại rồi!');if(!a.passed&&x+w<S.x-20)a.passed=true}
 if(S.mode==='fly')for(let a of S.gates){let x=a.pos-S.d,top=G-S.y-57,bottom=G-S.y-4;
  if(isOutdoorFlight()){

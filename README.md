@@ -2,9 +2,15 @@
 
 Game khủng long chạy vô tận qua các địa danh Việt Nam. [Chơi bản mới nhất](https://dino-xuyen-viet-game-2026.dol-aca-7030.chatgpt.site).
 
-**Phiên bản hiện tại: V45**
+**Phiên bản hiện tại: V46**
 
 ## Cập nhật
+
+### V46 · 04/12/2026
+
+- Tạo ma trận lộ trình theo từng lượt: đảo thứ tự vùng nóng, hang và đầm lầy; thay đổi vị trí trong từng đoạn thành phố.
+- Mỗi vòng có đủ ba loại cảnh, tránh lặp cùng loại ở ranh giới và không lặp lại thứ tự của lượt chơi ngay trước đó.
+- Giữ ba nhịp thử thách đầu dễ đọc; độ khó vật cản và cổng tiếp tục tăng theo điểm và số khu vực đã qua.
 
 ### V45 · 03/12/2026
 

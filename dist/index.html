@@ -112,13 +112,28 @@ function eventLine(kind){
 }
 
 const cities='Hà Nội|Bắc Ninh|Hưng Yên|Hải Phòng|Quảng Ninh|Lạng Sơn|Cao Bằng|Tuyên Quang|Lào Cai|Lai Châu|Điện Biên|Sơn La|Thái Nguyên|Phú Thọ|Ninh Bình|Thanh Hóa|Nghệ An|Hà Tĩnh|Quảng Trị|Huế|Đà Nẵng|Quảng Ngãi|Gia Lai|Đắk Lắk|Khánh Hòa|Lâm Đồng|Đồng Nai|Tây Ninh|TP. Hồ Chí Minh|Đồng Tháp|Vĩnh Long|Cần Thơ|An Giang|Cà Mau'.split('|');
-const challengeRoute=[{city:4,biome:'volcano'},{city:18,biome:'cave'},{city:29,biome:'swamp'}];
+const routeBiomes=['volcano','cave','swamp'],routeCities=[[4,5],[17,18,19],[28,29,30]],routeLandmarks=[4,18,29];
 const challengeNames={
  volcano:['LÒ THAN QUẢNG NINH','HẺM TRO NÓNG','KHE LỬA NGẦM','VỰC ĐÁ NÓNG'],
  cave:['HANG SƠN ĐOÒNG','HANG THẠCH NHŨ','HANG GIÓ NGẦM','HANG ĐÁ VỌNG'],
  swamp:['ĐỒNG SEN THÁP MƯỜI','ĐẦM SƯƠNG MÙ','BÃI LẦY RỄ ĐỎ','ĐỒNG BÙN XANH']
 };
-function challengeAt(index){const place=challengeRoute[index%challengeRoute.length],lap=Math.floor(index/challengeRoute.length),biome=outdoor?place.biome:'cave',visit=outdoor?lap:index;return {start:(lap*cities.length+place.city)*1700+Math.round(R(700,950)),biome,title:challengeNames[biome][visit%challengeNames[biome].length]}}
+let lastRouteOrder='';try{lastRouteOrder=localStorage.getItem('dino17-route-order')||''}catch(e){}
+function makeRouteLap(lap,previous){
+ const permutations=[['volcano','cave','swamp'],['volcano','swamp','cave'],['cave','volcano','swamp'],['cave','swamp','volcano'],['swamp','volcano','cave'],['swamp','cave','volcano']];
+ const choices=permutations.filter(order=>order[0]!==previous&&(lap!==0||order.join('|')!==lastRouteOrder));
+ const order=choices[Math.floor(R(0,choices.length))];
+ if(lap===0){lastRouteOrder=order.join('|');try{localStorage.setItem('dino17-route-order',lastRouteOrder)}catch(e){}}
+ return order.map((biome,slot)=>({biome,city:routeCities[slot][Math.floor(R(0,routeCities[slot].length))]}))
+}
+function challengeAt(index,route){
+ const lap=Math.floor(index/3),slot=index%3;
+ while(route.length<=lap)route.push(makeRouteLap(route.length,route.at(-1)?.[2].biome));
+ const place=route[lap][slot],biome=outdoor?place.biome:'cave',names=challengeNames[biome];
+ const localName=outdoor&&place.city===routeLandmarks[slot]&&routeBiomes[slot]===biome;
+ const title=names[!outdoor?index%names.length:localName?lap%names.length:1+((lap+slot)%(names.length-1))];
+ return {start:(lap*cities.length+place.city)*1700+Math.round(R(700,950)),biome,title}
+}
 const caveStyles=['ceiling','floor','staggered'];
 // Each evolution costs more than the last, including points earned from boosts.
 // Gaps: 500, 1500, 4000, 6000, 28000 points.
@@ -129,8 +144,8 @@ let bossBiteTutorialSeen=false;try{bossBiteTutorialSeen=localStorage.getItem('di
 function finishBossBiteTutorial(){if(bossBiteTutorialSeen)return;bossBiteTutorialSeen=true;try{localStorage.setItem('dino17-boss-bite-tutorial','1')}catch(e){}}
 function reset(){
  sound.reset();root.classList.remove('playing');
- const challenge=challengeAt(0),caveIn=challenge.start,caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length));
- S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,boost:0,multiplier:1,boostDistance:0,f:0,wing:0,used:false,glide:0,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,flightSeen:{},sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],flightBiome:challenge.biome,flightName:challenge.title,indoorCount:0,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};
+ const route=[],challenge=challengeAt(0,route),caveIn=challenge.start,caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length));
+ S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,boost:0,multiplier:1,boostDistance:0,f:0,wing:0,used:false,glide:0,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,flightSeen:{},route,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],flightBiome:challenge.biome,flightName:challenge.title,indoorCount:0,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};
  setStatus('',true);$('#pickup-layer').replaceChildren();$('.score').classList.remove('boosting','score-ping');buildCave();
 }
 function isOutdoorFlight(){return S.flightBiome!=='cave'}
@@ -141,7 +156,7 @@ function finishFlightSection(){
  const completed=S.flightBiome;
  S.mode='run';if(completed==='cave')S.indoorCount++;
  S.caveCount++;S.bonus+=50;
- const next=challengeAt(S.caveCount);S.caveIn=next.start;S.caveOut=S.caveIn+Math.round(R(7100,7600));
+ const next=challengeAt(S.caveCount,S.route);S.caveIn=next.start;S.caveOut=S.caveIn+Math.round(R(7100,7600));
  S.flightBiome=next.biome;
  S.flightName=next.title;
  S.caveStyle=caveStyles[(S.caveVariant+S.indoorCount)%caveStyles.length];

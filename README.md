@@ -2,9 +2,15 @@
 
 Game khủng long chạy vô tận qua các địa danh Việt Nam. [Chơi bản mới nhất](https://dino-xuyen-viet-game-2026.dol-aca-7030.chatgpt.site).
 
-**Phiên bản hiện tại: V38**
+**Phiên bản hiện tại: V39**
 
 ## Cập nhật
+
+### V39 · 03/12/2026
+
+- Lần đầu gặp boss, cú đớp đầu nhắm phía trên để hướng dẫn né.
+- Những lần sau Boss 1 chọn ngẫu nhiên đớp trên hoặc dưới; Boss Song Đầu đảo ngẫu nhiên thứ tự hai đầu.
+- Đồng bộ hoạt ảnh, vòng cảnh báo và vùng trúng đòn theo hướng đớp; lưu trạng thái hướng dẫn trên thiết bị.
 
 ### V38 · 03/12/2026
 

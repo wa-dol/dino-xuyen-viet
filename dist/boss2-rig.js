@@ -6,12 +6,20 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const names=Object.keys(data.nodes),paths=data.shapes.map(s=>new Path2D(s.d));
 const size={width:data.width,height:data.height};
 let rive=null,loading=false,disabled=false;
-function pose(state,seconds){
+function pose(state,seconds,reverse=false){
  const a=data.animations[state],duration=a.duration/60;
  const frame=(a.loop?((seconds%duration+duration)%duration):clamp(seconds,0,duration))*60;
  let h=a.frames.findIndex(x=>x>=frame);if(h<0)h=a.frames.length-1;
  const l=Math.max(0,h-1),q=h===l?0:(frame-a.frames[l])/(a.frames[h]-a.frames[l]),v={};
  for(const n of names)v[n]=a.values[l][n].map((x,j)=>x+(a.values[h][n][j]-x)*q);
+ if(state===6&&reverse){
+  // Reuse each head's approved motion in the opposite attack slot. Keep the
+  // torso on its original timeline so the warning, lunge and collision align.
+  const lowerAt=seconds<=1.1?1.1+seconds/1.1*.5:1.6+(seconds-1.1)/1.2*.7;
+  const upperAt=seconds<=1.1?0:seconds<=1.6?(seconds-1.1)/.5*1.1:1.1+(seconds-1.6)/.7*1.2;
+  const lower=pose(6,lowerAt),upper=pose(6,upperAt);
+  for(const n of names){if(n.startsWith('Lower '))v[n]=lower[n];else if(n.startsWith('Upper '))v[n]=upper[n]}
+ }
  return v;
 }
 function matrices(v){
@@ -42,8 +50,8 @@ function trackEyes(ctx,p,lookY){
   paintPart(ctx,p.m,brow);
  }
 }
-function layout(state,seconds,x,floor){
- const m=matrices(pose(state,seconds)),scale=.56;
+function layout(state,seconds,x,floor,reverse=false){
+ const m=matrices(pose(state,seconds,reverse)),scale=.56;
  const anchor=point(m,'Body',946,300),feet=[point(m,'Front leg',385,430),point(m,'Back leg',630,420)];
  const ground=Math.max(...feet.map(p=>p[1])),tx=x-scale*anchor[0],ty=floor-scale*ground;
  const screen=p=>({x:tx+scale*p[0],y:ty+scale*p[1]});
@@ -74,10 +82,10 @@ async function load(){if(loading||disabled||rive)return;loading=true;const s={};
   rive=s;console.info('Boss 2: Rive runtime active');
  }catch(err){disabled=true;for(const k of ['animation','artboard','file','renderer'])try{s[k]?.delete()}catch{};console.warn('Boss 2: using matching vector keyframes',err)}finally{loading=false}
 }
-function draw(ctx,{state,seconds,x,floor,lookY}){
+function draw(ctx,{state,seconds,x,floor,lookY,reverse=false}){
  if(!rive&&!disabled&&!loading)void load();
- const p=layout(state,seconds,x,floor);ctx.save();ctx.translate(p.tx,p.ty);ctx.scale(p.scale,p.scale);
- if(rive){try{riveFrame(rive,state,seconds);ctx.drawImage(rive.canvas,0,0)}catch(err){disabled=true;rive=null;paint(ctx,p.m)}}else paint(ctx,p.m);
+ const p=layout(state,seconds,x,floor,reverse);ctx.save();ctx.translate(p.tx,p.ty);ctx.scale(p.scale,p.scale);
+ if(rive&&!reverse){try{riveFrame(rive,state,seconds);ctx.drawImage(rive.canvas,0,0)}catch(err){disabled=true;rive=null;paint(ctx,p.m)}}else paint(ctx,p.m);
  trackEyes(ctx,p,lookY);
  ctx.restore();return p;
 }

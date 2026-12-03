@@ -113,6 +113,8 @@ const caveStyles=['ceiling','floor','staggered'];
 const forms=[['T-Rex','#ff9c27','#d87a20',0],['Rồng gai','#ed7768','#c74f43',150],['Triceratops','#85bc6d','#5b924a',400],['Pterosaur','#69a9e1','#437bb8',750],['Rồng tiến hóa','#a484d9','#7650b5',1200],['Thiên Long','#e9bc55','#ac7829',2400]],colors=['#efb92e','#54b5f6','#a37bdf'],scoreColors=['#a75c00','#147ca8','#764bb3'],itemMultipliers=[2,3,4];
 function randomItemKind(){let roll=Math.random();return roll<.70?0:roll<.95?1:2}
 let S,t=0,last=0,bg=0,phase=0,hi=0;try{hi=+localStorage.getItem('dino17-hi')||0}catch(e){}
+let bossBiteTutorialSeen=false;try{bossBiteTutorialSeen=localStorage.getItem('dino17-boss-bite-tutorial')==='1'}catch(e){}
+function finishBossBiteTutorial(){if(bossBiteTutorialSeen)return;bossBiteTutorialSeen=true;try{localStorage.setItem('dino17-boss-bite-tutorial','1')}catch(e){}}
 function reset(){
  sound.reset();root.classList.remove('playing');
  const challenge=challengeAt(0),caveIn=challenge.start,caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length));
@@ -253,9 +255,9 @@ function bossStart(){sound.cue('boss');let ordinal=S.bossCount++,first=ordinal==
 function bossLeave(b){b.state='leave';b.u=0;b.jaw=0}
 function bossUpdate(dt,sec){if(!S.boss){S.x=L(S.x,115,dt*.04);let clear=S.obs.every(a=>a.pos-S.d<-80||a.pos-S.d>W+80)&&S.rocks.every(a=>a.pos-S.d<-300||a.pos-S.d>W+80);if(clear&&S.d>=S.bossAt&&(S.mode==='run'||(S.mode==='fly'&&!isOutdoorFlight()))&&(S.mode==='fly'?S.caveOut-S.d>3500:S.caveIn-S.d>3800))bossStart();return}let b=S.boss;if(b.type===2){boss2Update(b,dt,sec);return}b.timer-=sec;S.x=L(S.x,b.state==='leave'?115:270,dt*.035);if(b.state==='leave')b.x-=6.5*dt;else b.x=L(b.x,145,dt*.045);let y=S.mode==='fly'?(b.high?85:225):(b.high?G-145:G-95);if(b.state!=='strike'&&b.state!=='recover'&&b.state!=='leave')b.y=L(b.y,y,dt*.08);b.jaw=L(b.jaw,b.state==='warn'?1:0,dt*.17);
 if(b.state==='enter'&&b.timer<=0){b.state='chase';b.timer=.8}
-else if(b.state==='chase'&&b.timer<=0){b.high=b.first&&b.index<2?b.index===0:Math.random()<.4;b.state='prepare';b.timer=.6;if(difficulty()>=2&&(!b.first||b.index>=2)&&S.mode==='run'&&S.caveIn-S.d>2200){let v=speed();if(b.index%2)meteor(S.d+S.x+v*195);else obs(S.d+S.x+v*145,0)}}
+else if(b.state==='chase'&&b.timer<=0){b.high=!bossBiteTutorialSeen||Math.random()<.5;b.state='prepare';b.timer=.6;if(difficulty()>=2&&(!b.first||b.index>=2)&&S.mode==='run'&&S.caveIn-S.d>2200){let v=speed();if(b.index%2)meteor(S.d+S.x+v*195);else obs(S.d+S.x+v*145,0)}}
 else if(b.state==='prepare'&&b.timer<=0){b.state='warn';b.timer=1.2;b.tx=S.x+14;b.ty=S.mode==='fly'?(b.high?85:225):(b.high?G-145:G-38)}
-else if(b.state==='warn'&&b.timer<=0){b.state='strike';b.timer=.28;b.u=0;b.checked=false}
+else if(b.state==='warn'&&b.timer<=0){finishBossBiteTutorial();b.state='strike';b.timer=.28;b.u=0;b.checked=false}
 else if(b.state==='strike'){let old=b.u;b.u=1-Math.pow(C(b.timer/.28,0,1),2);b.jaw=1-b.u;for(let i=0;i<=12&&!b.checked;i++){let u=L(old,b.u,i/12);if(hit(L(b.x,b.tx,u),L(b.y,b.ty,u),24)){die('Bị táp mất rồi!','boss');return}}if(b.timer<=0){b.state='recover';b.timer=.65;S.bonus+=10;sayEvent('bossMiss',' +10',2,'reward')}}
 else if(b.state==='recover'){b.u=C(b.timer/.65,0,1);if(b.timer<=0){b.u=0;b.index++;if(b.index>=b.count){bossLeave(b);S.bonus+=50;sayEvent('bossEscape',' +50',2,'reward')}else{b.state='chase';b.timer=1.8}}}
 else if(b.state==='leave'&&b.x<-220){S.boss=null;S.bossAt=S.d+6500;S.cursor=S.d+1000}}
@@ -292,17 +294,18 @@ function boss2Update(b,dt,sec){
  if(b.state==='chase'){
   b.timer-=sec;if(b.timer>0)return;
   if(b.index>0&&S.bossCount>2&&difficulty()>=3&&S.mode==='run'&&S.caveIn-S.d>2200){let v=speed();if(b.index%2)meteor(S.d+S.x+v*195);else obs(S.d+S.x+v*145,0)}
-  b.state='combo';b.elapsed=0;b.reward1=false;b.reward2=false;return;
+  b.state='combo';b.elapsed=0;b.reverse=bossBiteTutorialSeen&&Math.random()<.5;b.reward1=false;b.reward2=false;return;
  }
  if(b.state!=='combo')return;
  const previous=b.elapsed;b.elapsed=Math.min(boss2Timing.end,b.elapsed+sec);
  const floor=bossFloorBand(b.x-150);
  function hitBite(from,to,head){
   const a=Math.max(previous,from),z=Math.min(b.elapsed,to);if(z<a)return false;
-  for(let i=0;i<=6;i++){const time=boss2AnimationTime(L(a,z,i/6)),mouth=rig.measure(6,time,b.x+boss2Lunge(time),floor)[head];if(hit(mouth.x,mouth.y,27))return true}
+  for(let i=0;i<=6;i++){const time=boss2AnimationTime(L(a,z,i/6)),mouth=rig.measure(6,time,b.x+boss2Lunge(time),floor,b.reverse)[head];if(hit(mouth.x,mouth.y,27))return true}
   return false;
  }
- if(hitBite(boss2Timing.warn1,boss2Timing.bite1,'upper')||hitBite(boss2Timing.warn2,boss2Timing.bite2,'lower')){die('Bị táp mất rồi!','boss');return}
+ if(hitBite(boss2Timing.warn1,boss2Timing.bite1,b.reverse?'lower':'upper')||hitBite(boss2Timing.warn2,boss2Timing.bite2,b.reverse?'upper':'lower')){die('Bị táp mất rồi!','boss');return}
+ if(b.elapsed>=boss2Timing.bite1)finishBossBiteTutorial();
  if(!b.reward1&&b.elapsed>=boss2Timing.bite1){b.reward1=true;S.bonus+=10;sayEvent('bossMiss',' +10',2,'reward')}
  if(!b.reward2&&b.elapsed>=boss2Timing.bite2){b.reward2=true;S.bonus+=10;sayEvent('bossMiss',' +10',2,'reward')}
  if(b.elapsed>=boss2Timing.end){b.index++;if(b.index>=b.count){bossLeave(b);S.bonus+=50;sayEvent('bossEscape',' +50',2,'reward')}else{b.state='chase';b.timer=1.8}}
@@ -323,7 +326,7 @@ function bossDraw(){
  b.lookY=(b.lookY??playerY)+(playerY-(b.lookY??playerY))*(1-Math.exp(-eyeDt*11));b.lookTime=t;
  if(b.type===2){
   const rig=window.DinoBoss2Rig,state=b.state==='combo'?6:0,seconds=b.state==='combo'?boss2AnimationTime(b.elapsed):t;
-  rig.draw(g,{state,seconds,x:b.x+(state===6?boss2Lunge(seconds):0),floor:bossFloorBand(b.x-150),lookY:b.lookY});return;
+  rig.draw(g,{state,seconds,x:b.x+(state===6?boss2Lunge(seconds):0),floor:bossFloorBand(b.x-150),lookY:b.lookY,reverse:b.reverse});return;
  }
  const rig=window.DinoBossRig;if(!rig)return;
  let state=0,seconds=t,high=b.high;
@@ -351,11 +354,11 @@ function bossWarningOverlay(){
   if(b.state!=='combo')return;
   const k=boss2Timing,first=b.elapsed<k.warn1,second=b.elapsed>=k.bite1&&b.elapsed<k.warn2;
   if(!first&&!second)return;
-  const head=first?'upper':'lower',impactTime=first?1.1:1.6;
+  const head=(first!==!!b.reverse)?'upper':'lower',impactTime=first?1.1:1.6;
   const floor=bossFloorBand(b.x-150),rig=window.DinoBoss2Rig;
   const currentTime=boss2AnimationTime(b.elapsed);
-  const from=rig.measure(6,currentTime,b.x+boss2Lunge(currentTime),floor)[head];
-  const target=rig.measure(6,impactTime,b.x+boss2Lunge(impactTime),floor)[head];
+  const from=rig.measure(6,currentTime,b.x+boss2Lunge(currentTime),floor,b.reverse)[head];
+  const target=rig.measure(6,impactTime,b.x+boss2Lunge(impactTime),floor,b.reverse)[head];
   const progress=first?b.elapsed/k.warn1:(b.elapsed-k.bite1)/(k.warn2-k.bite1);
   g.save();g.setLineDash([7,5]);g.globalAlpha=.72+.24*Math.sin(t*(12+16*progress));
   line(from.x,from.y,target.x,target.y,'#777',1.7);

@@ -2,9 +2,13 @@
 
 Game khủng long chạy vô tận qua các địa danh Việt Nam. [Chơi bản mới nhất](https://dino-xuyen-viet-game-2026.dol-aca-7030.chatgpt.site).
 
-**Phiên bản hiện tại: V43**
+**Phiên bản hiện tại: V44**
 
 ## Cập nhật
+
+### V44 · 03/12/2026
+
+- Đổi câu luân phiên ở màn chờ thành “Chờ điểm về, vi vu thôi”; giữ hiệu ứng text reveal hiện tại.
 
 ### V43 · 03/12/2026
 

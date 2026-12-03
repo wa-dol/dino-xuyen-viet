@@ -63,7 +63,7 @@ const outdoor=window.DinoOutdoor;
 const sound=window.DinoAudio||{start(){},unlock(){},reset(){},die(){},cue(){},isMuted:()=>true,setMuted(){}};
 function syncSoundButton(){const muted=sound.isMuted(),button=$('#sound-toggle');button.dataset.muted=String(muted);button.setAttribute('aria-pressed',String(!muted));button.title=muted?'Bật âm thanh':'Tắt âm thanh'}
 const C=(x,a,b)=>Math.max(a,Math.min(b,x)),L=(a,b,u)=>a+(b-a)*u,R=(a,b)=>a+Math.random()*(b-a),M=(a,b)=>(a%b+b)%b;
-const hint=matchMedia('(pointer:coarse)').matches?'Chạm':'Space';$('#idle-hint').innerHTML='<span class="idle-line"><strong>Space / chạm</strong> để chơi game</span><span class="idle-line">Chơi game, chờ chấm bài</span>';
+const hint=matchMedia('(pointer:coarse)').matches?'Chạm':'Space';$('#idle-hint').innerHTML='<span class="idle-line"><strong>Space / chạm</strong> để chơi game</span><span class="idle-line">Chờ điểm về, vi vu thôi</span>';
 const flapHint=(hint==='Space'?'Nhấn Space':'Chạm')+' đều để bay nha!';
 const deathLines={
  common:['Anh Long, anh Long, anh Long...','Hẹo rồi hả ní?','Dậy đi bạn ei!','Đang chill thì đời bấm thoát.','Coi như khảo sát địa hình.','Ván này khởi động thôi.','Đăng xuất khỏi server.','Trùng sinh tôi dean cuồn chạy.','Chạy đi hẹo chi.'],

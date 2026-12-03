@@ -65,7 +65,10 @@
         const x = 650 + (world - view.d) * .45;
         if (x < -130 || x > view.width + 130) continue;
         if (!accept(x, 100)) continue;
-        const path = shapes[icons[j]], size = j ? .76 : .95;
+        // Two landmarks in one province may trade places on the next run;
+        // each illustration remains within its actual province.
+        const icon = icons.length === 2 && view.variant ? icons[1-j] : icons[j];
+        const path = shapes[icon], size = j ? .76 : .95;
         ctx.save();ctx.translate(x, view.ground);ctx.scale(size, size);
         // A landmark is secondary scenery: keep its visible stroke as thin as
         // the one-pixel ground line even when this illustration is scaled.

@@ -119,6 +119,15 @@ const challengeNames={
  swamp:['ĐỒNG SEN THÁP MƯỜI','ĐẦM SƯƠNG MÙ','BÃI LẦY RỄ ĐỎ','ĐỒNG BÙN XANH']
 };
 let lastRouteOrder='';try{lastRouteOrder=localStorage.getItem('dino17-route-order')||''}catch(e){}
+const openingLayouts=[[0,4,2],[1,2,4],[0,2,4],[1,4,2]];
+let lastOpening=-1,landmarkVariant=0;
+try{lastOpening=+(localStorage.getItem('dino17-opening-layout')??-1);landmarkVariant=+(localStorage.getItem('dino17-landmark-variant')||0)}catch(e){}
+function nextOpening(){
+ const choices=openingLayouts.map((_,i)=>i).filter(i=>i!==lastOpening),layout=choices[Math.floor(R(0,choices.length))];
+ lastOpening=layout;landmarkVariant=1-landmarkVariant;
+ try{localStorage.setItem('dino17-opening-layout',String(layout));localStorage.setItem('dino17-landmark-variant',String(landmarkVariant))}catch(e){}
+ return layout
+}
 function makeRouteLap(lap,previous){
  const permutations=[['volcano','cave','swamp'],['volcano','swamp','cave'],['cave','volcano','swamp'],['cave','swamp','volcano'],['swamp','volcano','cave'],['swamp','cave','volcano']];
  const choices=permutations.filter(order=>order[0]!==previous&&(lap!==0||order.join('|')!==lastRouteOrder));
@@ -144,8 +153,8 @@ let bossBiteTutorialSeen=false;try{bossBiteTutorialSeen=localStorage.getItem('di
 function finishBossBiteTutorial(){if(bossBiteTutorialSeen)return;bossBiteTutorialSeen=true;try{localStorage.setItem('dino17-boss-bite-tutorial','1')}catch(e){}}
 function reset(){
  sound.reset();root.classList.remove('playing');
- const route=[],challenge=challengeAt(0,route),caveIn=challenge.start,caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length));
- S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,boost:0,multiplier:1,boostDistance:0,f:0,wing:0,used:false,glide:0,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,flightSeen:{},route,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],flightBiome:challenge.biome,flightName:challenge.title,indoorCount:0,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};
+ const route=[],opening=nextOpening(),challenge=challengeAt(0,route),caveIn=challenge.start,caveOut=caveIn+Math.round(R(7100,7500)),caveVariant=Math.floor(R(0,caveStyles.length));
+ S={state:'ready',mode:'run',x:462,y:0,vy:0,d:0,pace:5.2,score:0,bonus:0,boost:0,multiplier:1,boostDistance:0,f:0,wing:0,used:false,glide:0,color:0,obs:[],items:[],rocks:[],gates:[],fx:[],cursor:650,waveIndex:0,opening,landmarkVariant,flightSeen:{},route,sceneryShift:R(0,2800),start:0,boss:null,bossAt:Math.round(R(3300,3600)),bossCount:0,caveIn,caveOut,caveVariant,caveStyle:caveStyles[caveVariant],flightBiome:challenge.biome,flightName:challenge.title,indoorCount:0,caves:[{start:caveIn,end:caveOut}],caveCount:0,transition:0,death:0,deathLine:'',bones:[],toast:0,caption:'',captionKind:'',combo:0,near:0};
  setStatus('',true);$('#pickup-layer').replaceChildren();$('.score').classList.remove('boosting','score-ping');buildCave();
 }
 function isOutdoorFlight(){return S.flightBiome!=='cave'}
@@ -251,15 +260,15 @@ function plan(){
 let a=S.cursor,v=Math.max(8,speed()*1.2),limit=Math.min(S.bossAt-650,S.caveIn-1100),tier=difficulty();
 if(S.boss||a>=limit){S.cursor+=500;return}
 let beat=S.waveIndex%4,early=S.waveIndex<3,last=a;
-let type=early?S.waveIndex:beat===3?9:beat===2?(tier>=4&&Math.random()<.38?7:tier>=2?6:tier?3:2):
+let type=early?openingLayouts[S.opening][S.waveIndex]:beat===3?9:beat===2?(tier>=4&&Math.random()<.38?7:tier>=2?6:tier?3:2):
  (beat===0?[0,1,2,4][Math.floor(R(0,tier>=2?4:3))]:[0,1,3,5,8][Math.floor(R(0,tier>=3?5:tier>=2?4:3))]);
 if(!early&&beat!==3){if(tier>=5&&beat===2&&Math.random()<.5)type=11;else if(tier>=4&&beat===1&&Math.random()<.45)type=10;else if(tier>=2&&beat!==2&&Math.random()<.34)type=4}
 let put=(pos,k,air=false,motion=null,path='straight',height=null)=>{if(pos<limit-140){obs(pos,k,air,motion,path,height);last=Math.max(last,pos+52)}};
-if(type===0){item(a,0);put(a+v*30,0)}
-else if(type===1){item(a,randomItemKind(),false);put(a+v*30,0,false,S.d>=1700?'rolling':null)}
+if(type===0){item(a,0);put(a+v*30,early?[0,1,3,0][S.opening]:0)}
+else if(type===1){item(a,randomItemKind(),false);put(a+v*30,early?[0,3,1,0][S.opening]:0,false,S.d>=1700?'rolling':null)}
 else if(type===2){if(a+v*35<limit-140){meteor(a+v*35);last=a+v*35}}
 else if(type===3){put(a,0);if(a+v*65<limit-140){meteor(a+v*65);last=a+v*65}}
-else if(type===4){put(a,0,true,'flying',nextFlightPath(tier))}
+else if(type===4){put(a,0,true,'flying',early?'straight':nextFlightPath(tier),early?36:null)}
 else if(type===5){put(a,0,false,'rolling');put(a+v*80,0,true,'flying')}
 else if(type===6||type===7){let first=a+v*32,second=first+v*(type===7?27:52);
  if(first<limit-140){meteor(first);last=first}
@@ -268,7 +277,7 @@ else if(type===6||type===7){let first=a+v*32,second=first+v*(type===7?27:52);
 else if(type===10){put(a,0,true,'flying',S.flightSeen.zigzag?'zigzag':'straight');put(a+v*68,0,false,'rolling')}
 else if(type===11){put(a,0,false,'rolling');put(a,0,true,'flying','straight',205);if(a+v*76<limit-140){meteor(a+v*76);last=a+v*76}}
 else{item(a,randomItemKind());item(a+v*27,randomItemKind());last=a+v*27}
-S.cursor=last+W+(early?220:beat===3?180:tier>=5?55:beat===2?250:tier>=4?75:150);
+S.cursor=last+(early?W*.46+150:W+(beat===3?180:tier>=5?55:beat===2?250:tier>=4?75:150));
 S.waveIndex++;
 }
 function obstacleXY(a){return {x:a.pos-S.d,y:a.motion==='flying'?G-a.height:G}}
@@ -504,7 +513,7 @@ function scenery(){
   if(x<-120||x>W+120||(!isOutdoorFlight()&&!outside(x)))continue;
   at(x,77+i%3*32,.8+(i%2)*.15,()=>p('M-49 13Q-55 7 -46 3Q-38 -1 -28 3Q-25 -14 -9 -14Q2 -14 7 -4Q18 -17 34 -8Q43 -3 43 4Q55 3 57 11Q60 17 49 17H-43Q-51 17 -49 13Z',null,'#d9dcde',1.3));
  }
- window.DinoLandmarks.draw(g,{d:S.d,width:W,ground:G,caves:S.caves},accept);
+ window.DinoLandmarks.draw(g,{d:S.d,width:W,ground:G,caves:S.caves,variant:S.landmarkVariant},accept);
  if(isOutdoorFlight()&&outdoor.drawBackdrop)outdoor.drawBackdrop(g,flightView(),accept);
  // Reuse the old bushes and trees, sharing the same three-object budget.
  const plants=[];

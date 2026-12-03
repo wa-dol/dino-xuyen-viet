@@ -186,7 +186,7 @@ if(S.mode==='fly'){S.vy=5.6;sound.cue('flap');return}
 if(S.y<1&&(!mobileTap||S.vy<=0)){S.vy=13.5+S.f*.8;S.used=false;sound.cue('jump')}
 else if(!S.used){S.used=true;S.glide=.75+S.f*.1;sound.cue('fly')}
 }
-function hero(dead=false){let f=forms[S.f],c=f[1],d=f[2],fly=['fly','entry','exit'].includes(S.mode),size=S.mode==='exit'?L(.83,.63,C(S.y/110,0,1)):fly?.63:.83,grounded=!dead&&S.state==='run'&&S.mode==='run'&&S.y<.5&&S.vy<=0&&S.glide<=0,bob=grounded?Math.sin(phase*2)*2:0,open=dead?1:blinkOpen(S,1);if(S.boost>0&&!dead){let a=g.createRadialGradient(S.x,G-S.y-35,5,S.x,G-S.y-35,65);a.addColorStop(0,colors[S.color]+'00');a.addColorStop(.6,colors[S.color]+'38');a.addColorStop(1,colors[S.color]+'00');g.fillStyle=a;g.fillRect(S.x-65,G-S.y-100,130,130)}
+function hero(dead=false){let f=forms[S.f],c=f[1],d=f[2],fly=['fly','entry','exit'].includes(S.mode),size=S.mode==='exit'?L(.83,.63,C(S.y/110,0,1)):fly?.63:.83,grounded=!dead&&S.state==='run'&&S.mode==='run'&&S.y<.5&&S.vy<=0&&S.glide<=0,bob=grounded?Math.sin(phase*2)*2:0,open=dead?1:blinkOpen(S,1);
 // Render-only stride bob; the leg endpoints compensate so planted feet stay grounded.
 at(S.x,G-S.y-3+bob,size,()=>{
 if(dead)g.rotate(.1);
@@ -430,10 +430,11 @@ function flyItemToScore(x,y,k){
  const sx=canvas.left-rootRect.left+x/W*canvas.width,sy=canvas.top-rootRect.top+y/340*canvas.height;
  const ex=scoreRect.left-rootRect.left+scoreRect.width/2,ey=scoreRect.top-rootRect.top+scoreRect.height/2;
  const cx=sx+(ex-sx)*.34,cy=Math.min(sy,ey)-Math.min(75,Math.abs(sy-ey)*.34+24),duration=680;
- const icon=document.createElement('div');icon.className='pickup-fly';icon.innerHTML=`<svg viewBox="0 0 40 40" aria-hidden="true">${pickupIcons[k]}</svg>`;layer.append(icon);
+ const icon=document.createElement('div');icon.className='pickup-fly';icon.innerHTML=`<svg viewBox="0 0 40 40" aria-hidden="true">${pickupIcons[k]}</svg>`;
+ icon.style.left=`${sx}px`;icon.style.top=`${sy}px`;icon.style.transform='translate(-50%,-50%) scale(.6)';layer.append(icon);
  const start=performance.now();function step(now){if(!icon.isConnected)return;const u=C((now-start)/duration,0,1),v=1-u;
   icon.style.left=`${v*v*sx+2*v*u*cx+u*u*ex}px`;icon.style.top=`${v*v*sy+2*v*u*cy+u*u*ey}px`;
-  icon.style.transform=`translate(-50%,-50%) scale(${1-.67*u})`;icon.style.opacity=String(u<.8?1:(1-u)/.2);
+  icon.style.opacity=String(u<.85?1:(1-u)/.15);
   if(u<1)requestAnimationFrame(step);else{icon.remove();const score=$('.score');score.classList.remove('score-ping');void score.offsetWidth;score.classList.add('score-ping')}
  }requestAnimationFrame(step);
 }
@@ -510,7 +511,7 @@ let flightMode=['entry','fly','exit'].includes(S.mode),maxY=flightMode?(isOutdoo
 if(isOutdoorFlight()&&flightMode&&S.y>maxY&&S.vy>0)S.vy=0;
 S.y=C(S.y,0,maxY);if(!S.y){S.vy=0;S.used=false}S.wing=L(S.wing,flightMode||S.glide>0?1:0,dt*.18);
 if(S.state==='run'){if(S.mode==='run')while(S.cursor<S.d+1000)plan();if(S.mode==='run'||S.mode==='entry'||S.mode==='fly')bossUpdate(dt,sec);
-for(let a of S.items){let x=a.pos-S.d;if(!a.used&&Math.abs(x-S.x-10)<45&&(S.mode==='fly'||!a.high||S.used)&&a.z+17>=S.y&&a.z-17<=S.y+(S.mode==='fly'?57:80)){a.used=true;S.boost=3;S.color=a.k;S.multiplier=itemMultipliers[a.k];S.combo++;sound.cue(a.k===0?'coin':'powerup',{combo:S.combo,kind:a.k});burst(x,G-a.z,colors[a.k]);flyItemToScore(x,G-a.z+Math.sin(t*3+a.pos)*3,a.k);say(`×${S.multiplier} điểm trong 3 giây!`,2,'event')}}
+for(let a of S.items){let x=a.pos-S.d;if(!a.used&&Math.abs(x-S.x-10)<45&&(S.mode==='fly'||!a.high||S.used)&&a.z+17>=S.y&&a.z-17<=S.y+(S.mode==='fly'?57:80)){a.used=true;S.boost=3;S.color=a.k;S.multiplier=itemMultipliers[a.k];S.combo++;sound.cue(a.k===0?'coin':'powerup',{combo:S.combo,kind:a.k});flyItemToScore(x,G-a.z+Math.sin(t*3+a.pos)*3,a.k);say(`×${S.multiplier} điểm trong 3 giây!`,2,'event')}}
 for(let a of S.obs){if(a.motion){a.pos-=dt*(a.motion==='rolling'?.65:.4+speed()*(a.rate-1));a.angle+=(a.motion==='rolling'?.05:-.035)*dt;a.bob+=dt*.08*(a.rate||1)}let {x,y}=obstacleXY(a),moving=!!a.motion,[w,z]=moving?[42,42]:dims[a.k],h=a.air?105:0;if(moving?hit(x+21,a.motion==='flying'?y:y-21,a.motion==='flying'?16:19):x<S.x+30&&x+w>S.x-15&&S.y<z+h-4&&S.y+69>h+4)die('Vướng chướng ngại rồi!');if(!a.passed&&x+w<S.x-20)a.passed=true}
 if(S.mode==='fly')for(let a of S.gates){let x=a.pos-S.d,top=G-S.y-57,bottom=G-S.y-4;
  if(isOutdoorFlight()){
@@ -518,7 +519,7 @@ if(S.mode==='fly')for(let a of S.gates){let x=a.pos-S.d,top=G-S.y-57,bottom=G-S.
  }else if(x<S.x+30&&x+a.width>S.x-13&&((a.topTip!==null&&top<a.topTip)||(a.bottomTip!==null&&bottom>a.bottomTip)))die('Vướng thạch nhũ rồi!','fly');
  if(!a.passed&&x+a.width<S.x-20){a.passed=true;S.bonus+=5}
 }
-let f=S.f;for(let i=1;i<5;i++)if(S.score>=forms[i][3])S.f=i;if(S.score>=2400&&S.combo>=10)S.f=5;if(f!==S.f){sound.cue('evolve');burst(S.x,G-S.y-40,forms[S.f][1],20)}if((S.boost>0||S.glide>0)&&Math.random()<.25*dt)burst(S.x-30,G-S.y-20,S.boost>0?colors[S.color]:forms[S.f][1],1)
+let f=S.f;for(let i=1;i<5;i++)if(S.score>=forms[i][3])S.f=i;if(S.score>=2400&&S.combo>=10)S.f=5;if(f!==S.f){sound.cue('evolve');burst(S.x,G-S.y-40,forms[S.f][1],20)}if(S.glide>0&&Math.random()<.25*dt)burst(S.x-30,G-S.y-20,forms[S.f][1],1)
 }}
 let m=Math.floor(S.d/1700)%34;g.fillStyle='#fff';g.fillRect(0,0,W,340);scenery();line(0,G,W,G,'#999');
 caveTerrain();for(let a of S.gates)gate(a);
